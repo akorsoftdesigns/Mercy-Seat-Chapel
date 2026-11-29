@@ -143,7 +143,7 @@ The dashboard's **Site Settings → Current livestream link** is only a fallback
 
 - GitHub Pages serves the `main` branch. The dashboard work is on the `cms-dashboard` branch until it is reviewed and merged.
 - The Action commits to `main` and runs only from `main` (scheduled runs always use the default branch).
-- To try changes without publishing, run the build locally (see below) and preview with `node .claude/serve.js . 5527`.
+- To try changes without publishing, run the build locally (see below) and preview the site with any static web server from the project folder, e.g. `npx serve . -l 5527` (needs Node.js), then open http://localhost:5527.
 
 ## Running the build by hand
 
