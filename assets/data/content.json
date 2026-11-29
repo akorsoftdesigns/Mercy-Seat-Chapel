@@ -1031,8 +1031,14 @@
   {
    "_createdAt": "2026-11-15T00:20:51Z",
    "_id": "event-expectant-parents-prayer",
+   "_system": {
+    "base": {
+     "id": "event-expectant-parents-prayer",
+     "rev": "uCPaBjhpbvsXQ5ND7sgw7l"
+    }
+   },
    "_type": "event",
-   "_updatedAt": "2026-11-15T00:20:51Z",
+   "_updatedAt": "2026-11-29T21:14:42Z",
    "archived": false,
    "attendance": "online",
    "buttons": [
@@ -1061,7 +1067,7 @@
    },
    "shortTitle": "Expectant Parents Prayer",
    "showPrayerLine": true,
-   "sliderDaysBefore": 14,
+   "sliderDaysBefore": 7,
    "sliderImage": {
     "_type": "image",
     "alt": "Flyer: Expectant Parents and Pregnant Women Prayer Session, every 2nd Sunday at 1:00 PM, prayer line +1 857 216 6700, access code 860476",
