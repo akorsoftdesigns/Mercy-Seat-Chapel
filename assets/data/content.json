@@ -858,7 +858,7 @@
    "_createdAt": "2026-11-07T23:57:39Z",
    "_id": "event-bible-study",
    "_type": "event",
-   "_updatedAt": "2026-11-19T02:58:10Z",
+   "_updatedAt": "2026-11-29T21:18:59Z",
    "archived": false,
    "attendance": "both",
    "buttons": [
@@ -915,6 +915,13 @@
     "frequency": "weekly",
     "weekday": "tuesday"
    },
+   "replacedBy": [
+    {
+     "_key": "holycommunion",
+     "_ref": "event-holy-communion",
+     "_type": "reference"
+    }
+   ],
    "sliderDaysBefore": 3,
    "sliderImage": {
     "_type": "image",
@@ -1125,6 +1132,36 @@
    }
   },
   {
+   "_createdAt": "2026-11-29T21:18:59Z",
+   "_id": "event-his-presence-2026",
+   "_type": "event",
+   "_updatedAt": "2026-11-29T21:18:59Z",
+   "archived": false,
+   "attendance": "both",
+   "category": "Prayer",
+   "endDate": "2026-12-14",
+   "eyebrow": "Join us to pray",
+   "featured": true,
+   "image": {
+    "_type": "image",
+    "alt": "Flyer: His Presence, join us to pray, December 1st to 14th at 7 PM, Church Auditorium, 7410 Lindbergh Dr, Gaithersburg, MD, streamed on Instagram, Facebook and YouTube @mercyseatchapel",
+    "asset": {
+     "_ref": "image-c0057585b08c5b7a67b768966574365bd1f0a575-1024x1024-jpg",
+     "_type": "reference"
+    }
+   },
+   "kind": "oneoff",
+   "listed": true,
+   "location": "New Church Auditorium, 7410 Lindbergh Dr, Gaithersburg, MD 20879",
+   "startDate": "2026-12-01",
+   "summary": "Fourteen evenings of prayer for our new church building, in the new Church Auditorium and streamed online.",
+   "theme": "Prayer for the new Church building",
+   "timeLines": [
+    "7:00 PM"
+   ],
+   "title": "His Presence"
+  },
+  {
    "_createdAt": "2026-11-07T23:57:39Z",
    "_id": "event-holy-communion",
    "_type": "event",
@@ -1198,7 +1235,7 @@
    "_createdAt": "2026-11-15T02:21:11Z",
    "_id": "event-morning-glory",
    "_type": "event",
-   "_updatedAt": "2026-11-15T02:21:33Z",
+   "_updatedAt": "2026-11-29T21:18:59Z",
    "archived": false,
    "attendance": "online",
    "buttons": [
@@ -1236,6 +1273,7 @@
    },
    "startTime": "6:00 AM",
    "summary": "Join us to seek the mind and purpose of God for the month over your life. The Holy Spirit will give you speed and favour.",
+   "theme": "Prayer for the new month",
    "title": "Morning Glory"
   },
   {
@@ -1323,7 +1361,7 @@
    "_createdAt": "2026-11-07T23:57:39Z",
    "_id": "event-seed-and-future",
    "_type": "event",
-   "_updatedAt": "2026-11-15T00:20:51Z",
+   "_updatedAt": "2026-11-29T21:18:59Z",
    "archived": false,
    "attendance": "online",
    "buttons": [
@@ -1387,7 +1425,6 @@
     "weekOfMonth": 2,
     "weekday": "saturday"
    },
-   "sliderDaysBefore": 14,
    "sliderImage": {
     "_type": "image",
     "alt": "Flyer: The Seed and the Future, a prayer meeting for our children by Pillars of Mercy Women Ministry, every 2nd Saturday 12 to 1 PM, virtual",
