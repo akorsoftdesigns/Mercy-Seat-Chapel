@@ -145,10 +145,8 @@ async function youtubeLive(channel, key) {
   // The most recent livestream that has finished (scheduled, not-yet-started streams are ignored)
   const latest = items.filter((v) => v.liveStreamingDetails?.actualEndTime)
     .sort((a, b) => Date.parse(b.liveStreamingDetails.actualEndTime) - Date.parse(a.liveStreamingDetails.actualEndTime))[0];
-  return {
-    live: items.find((v) => v.snippet?.liveBroadcastContent === "live")?.id || "",
-    latest: latest?.id || ""
-  };
+  const live = items.find((v) => v.snippet?.liveBroadcastContent === "live");
+  return { live: live?.id || "", liveTitle: live?.snippet?.title || "", latest: latest?.id || "" };
 }
 
 /* ---------- 3b. A channel's livestreams (its YouTube "Live" tab), newest first ----------
@@ -238,23 +236,40 @@ async function channelPlaylists(channel, key) {
   return { all: await playlistVideos("UU" + channel.slice(2)), playlists };
 }
 
-/* ---------- 3c2. Scheduled streams that haven't started ----------
-   YouTube's public feeds list a scheduled stream as soon as it is created, as if it were a finished
-   video (Nov 2026: an extra "Sunday Service" stream that never started showed on the homepage).
-   With the API key, one call (1 quota unit, up to 50 IDs) finds which of the given videos are still
-   "upcoming", so the lists can leave them out until they go live. Without the key: nothing is left out. */
-async function upcomingIds(ids, key) {
-  const want = [...new Set(ids.filter(Boolean))].slice(0, 50);
-  if (!key || !want.length) return new Set();
+/* ---------- 3c2. Scheduled streams that haven't started, and when each stream really ran ----------
+   YouTube's feeds date a livestream by when it was "published": for a stream that is the day it was
+   set up (often a week early) or when it was made public afterwards, not the day it was streamed
+   (Nov 2026: the Nov 29 service showed as Nov 22, below the Nov 22 service dated Nov 23). They also
+   list a scheduled stream as soon as it is created, as if it were a finished video. With the API key,
+   one call per 50 IDs (1 quota unit each) tells which videos are still "upcoming" (left out until they
+   go live) and when each stream actually started (used as its date and for the order). Uploads that
+   weren't streamed keep their own date. Without the key, or if the call fails: lists stay as given. */
+async function videoInfo(ids, key) {
+  const want = [...new Set(ids.filter(Boolean))];
+  const info = new Map();
+  if (!key || !want.length) return info;
   try {
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "snippet", id: want.join(","), key })}`).catch(() => null);
-    if (!res?.ok) throw new Error(`YouTube API videos answered ${res ? res.status : "nothing"}`); // (message never includes the key)
-    const { items = [] } = await res.json();
-    return new Set(items.filter((v) => v.snippet?.liveBroadcastContent === "upcoming").map((v) => v.id));
+    for (let i = 0; i < want.length; i += 50) {
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({ part: "snippet,liveStreamingDetails", id: want.slice(i, i + 50).join(","), key })}`).catch(() => null);
+      if (!res?.ok) throw new Error(`YouTube API videos answered ${res ? res.status : "nothing"}`); // (message never includes the key)
+      for (const v of (await res.json()).items || []) {
+        info.set(v.id, { upcoming: v.snippet?.liveBroadcastContent === "upcoming", start: v.liveStreamingDetails?.actualStartTime || "" });
+      }
+    }
   } catch (e) {
-    console.warn("[cms] Could not check for scheduled streams, lists left as the feed gave them:", e.message);
-    return new Set();
+    console.warn("[cms] Could not check stream dates and scheduled streams, lists left as the feed gave them:", e.message);
+    return new Map();
   }
+  return info;
+}
+// A list without the not-yet-started streams, each stream dated by when it started, newest first
+function withStreamDates(list, info) {
+  return list.filter((v) => !info.get(v.id)?.upcoming)
+    .map((v) => {
+      const start = info.get(v.id)?.start;
+      return start && start !== v.published ? { ...v, published: start, date: churchDay(start) } : v;
+    })
+    .sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
 }
 
 /* ---------- 3d. YouTube lists (replaces the old /youtube-feed server route) ---------- */
@@ -380,8 +395,9 @@ async function main() {
       const chosen = yt.live || yt.latest || site.liveVideoId;
       const status = yt.live ? "live" : yt.latest ? "latest" : site.liveVideoId ? "dashboard" : "none";
       site.liveVideoId = chosen || "";
-      // Public status file (no key in it): lets the mobile app show the same stream
-      await writeWhole("assets/data/youtube-live.json", JSON.stringify({ liveVideoId: site.liveVideoId, status }, null, 1) + "\n");
+      // Public status file (no key in it): lets the mobile app show the same stream, and every page's
+      // "We're live now" bar (initLiveBar in main.js) name it while it is live (title only then)
+      await writeWhole("assets/data/youtube-live.json", JSON.stringify({ liveVideoId: site.liveVideoId, status, ...(yt.live && yt.liveTitle && { title: yt.liveTitle }) }, null, 1) + "\n");
       log(`YouTube live: ${status}${chosen ? ` (${chosen})` : ""}`);
     } catch (e) {
       console.warn("[cms] YouTube live check failed; using the dashboard's livestream link:", e.message);
@@ -484,20 +500,26 @@ async function main() {
         try { ({ playlists, all } = await channelPlaylists(channel, ytKey)); fresh = true; }
         catch (e) { console.warn("[cms] YouTube playlists unavailable, kept the saved list:", e.message); }
       }
-      // Leave out scheduled streams that haven't started yet (they are always among the newest videos)
-      const upcoming = await upcomingIds([...uploads, ...streams, ...all.slice(0, 10), ...playlists.flatMap((p) => p.videos.slice(0, 3))].map((v) => v.id), ytKey);
-      if (upcoming.size) {
-        const keep = (list) => list.filter((v) => !upcoming.has(v.id));
-        uploads = keep(uploads); streams = keep(streams); all = keep(all);
-        playlists = playlists.map((p) => ({ ...p, videos: keep(p.videos) })).filter((p) => p.videos.length);
-        log(`YouTube: left out ${upcoming.size} scheduled stream(s) that haven't started`);
+      // Leave out scheduled streams that haven't started yet and date each stream by when it ran
+      // (videoInfo above). After an hourly refresh every video is checked (about 1 quota unit per
+      // 50 videos); otherwise only the newest ones, as the saved file was already corrected.
+      const newest = [...uploads, ...streams, ...all.slice(0, 10), ...playlists.flatMap((p) => p.videos.slice(0, 3))];
+      const info = await videoInfo((fresh ? [...newest, ...all, ...playlists.flatMap((p) => p.videos)] : newest).map((v) => v.id), ytKey);
+      const before = JSON.stringify([all, playlists]);
+      const upcoming = [...info.values()].filter((v) => v.upcoming).length;
+      if (info.size) {
+        uploads = withStreamDates(uploads, info); streams = withStreamDates(streams, info); all = withStreamDates(all, info);
+        playlists = playlists.map((p) => ({ ...p, videos: withStreamDates(p.videos, info) })).filter((p) => p.videos.length)
+          .map((p) => ({ ...p, latest: p.videos[0].published }));
+        if (upcoming) log(`YouTube: left out ${upcoming} scheduled stream(s) that haven't started`);
       }
+      const changed = JSON.stringify([all, playlists]) !== before;
       await writeWhole("assets/data/youtube-uploads.json", JSON.stringify(uploads, null, 1) + "\n");
       await writeWhole("assets/data/youtube-streams.json", JSON.stringify(streams, null, 1) + "\n");
       if (streams.length) await region("index.html", "latest-messages", R.messagesHtml(streams.slice(0, 5), name));
-      if (fresh || upcoming.size) {
+      if (fresh || changed) {
         // One compact file (one line per list), read by the page only when "Show more" is pressed.
-        // "updated" is the time of the last full refresh (an hourly one), not of a scheduled-stream clean-up.
+        // "updated" is the time of the last full refresh (an hourly one), not of a clean-up of the newest videos.
         const updated = fresh ? new Date().toISOString() : saved.updated;
         const lines = [`{"updated":${JSON.stringify(updated)},`, `"all":${JSON.stringify(all)},`, `"playlists":[`,
           playlists.map((p) => JSON.stringify(p)).join(",\n"), `]}`];
