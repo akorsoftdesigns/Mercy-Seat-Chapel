@@ -146,7 +146,7 @@ async function youtubeLive(channel, key) {
   const latest = items.filter((v) => v.liveStreamingDetails?.actualEndTime)
     .sort((a, b) => Date.parse(b.liveStreamingDetails.actualEndTime) - Date.parse(a.liveStreamingDetails.actualEndTime))[0];
   const live = items.find((v) => v.snippet?.liveBroadcastContent === "live");
-  return { live: live?.id || "", liveTitle: live?.snippet?.title || "", latest: latest?.id || "" };
+  return { live: live?.id || "", liveTitle: live?.snippet?.title || "", liveStarted: live?.liveStreamingDetails?.actualStartTime || "", latest: latest?.id || "" };
 }
 
 /* ---------- 3b. A channel's livestreams (its YouTube "Live" tab), newest first ----------
@@ -396,8 +396,11 @@ async function main() {
       const status = yt.live ? "live" : yt.latest ? "latest" : site.liveVideoId ? "dashboard" : "none";
       site.liveVideoId = chosen || "";
       // Public status file (no key in it): lets the mobile app show the same stream, and every page's
-      // "We're live now" bar (initLiveBar in main.js) name it while it is live (title only then)
-      await writeWhole("assets/data/youtube-live.json", JSON.stringify({ liveVideoId: site.liveVideoId, status, ...(yt.live && yt.liveTitle && { title: yt.liveTitle }) }, null, 1) + "\n");
+      // "We're live now" bar (initLiveBar in main.js) name it while it is live (title only then).
+      // "started" (also only while live) lets browsers drop a "live" that was never switched off
+      // (LIVE_MAX_HOURS in main.js), in case no website update ran after the stream ended.
+      await writeWhole("assets/data/youtube-live.json", JSON.stringify({ liveVideoId: site.liveVideoId, status,
+        ...(yt.live && yt.liveTitle && { title: yt.liveTitle }), ...(yt.live && yt.liveStarted && { started: yt.liveStarted }) }, null, 1) + "\n");
       log(`YouTube live: ${status}${chosen ? ` (${chosen})` : ""}`);
     } catch (e) {
       console.warn("[cms] YouTube live check failed; using the dashboard's livestream link:", e.message);
