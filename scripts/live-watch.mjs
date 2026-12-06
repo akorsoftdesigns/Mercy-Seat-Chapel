@@ -9,13 +9,7 @@
      Sunday 9:30–11:00 AM (service 10:00 AM), Tuesday 7:00–8:30 PM (Bible Study 7:30 PM).
    Cost: 2 of the 10,000 free daily YouTube quota units per check (about 240 per window).
    Needs YOUTUBE_API_KEY (GitHub secret; never printed or written anywhere). Prints:
-   "stream=<videoId>" whenever the channel is live, plus "live=<videoId>" when the website
-   doesn't show that stream yet; "live=" when there is nothing to do.
-
-   End of the stream: run again as `node scripts/live-watch.mjs --until-ended <videoId>`, it asks
-   YouTube every END_CHECK_SECONDS (1 quota unit each) whether that stream is still live and
-   prints "ended=1" as soon as it isn't, so the workflow updates the website and the live dot and
-   bars go away within a few minutes. Gives up after END_MAX_HOURS (prints "ended=").
+   "live=<videoId>" when it finds the stream, or "live=" when the window ends without one.
    Test the clock without waiting or calling YouTube: node scripts/live-watch.mjs --dry-run */
 import { readFile } from "node:fs/promises";
 import { TIME_ZONE } from "../studio/shared/schedule.js";
@@ -26,8 +20,6 @@ const WINDOWS = [
 ];
 const CHECK_SECONDS = 45;
 const EARLY_MINUTES = 120; // started up to this long before a window: wait for it; earlier: stop
-const END_CHECK_SECONDS = 60;
-const END_MAX_HOURS = 5;
 
 const dry = process.argv.includes("--dry-run");
 const key = process.env.YOUTUBE_API_KEY;
@@ -51,14 +43,13 @@ function windowNow(clock) {
   return null;
 }
 
-const api = async (endpoint, params) => {
-  const res = await fetch(`https://www.googleapis.com/youtube/v3/${endpoint}?${new URLSearchParams({ ...params, key })}`).catch(() => null);
-  if (!res?.ok) throw new Error(`YouTube API ${endpoint} answered ${res ? res.status : "nothing"}`); // (message never includes the key)
-  return res.json();
-};
-
 // The channel's live broadcast right now, if any (same check as the website update)
 async function liveNow(channel) {
+  const api = async (endpoint, params) => {
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/${endpoint}?${new URLSearchParams({ ...params, key })}`).catch(() => null);
+    if (!res?.ok) throw new Error(`YouTube API ${endpoint} answered ${res ? res.status : "nothing"}`); // (message never includes the key)
+    return res.json();
+  };
   const list = await api("playlistItems", { part: "contentDetails", playlistId: "UULV" + channel.slice(2), maxResults: "3" });
   const ids = (list.items || []).map((i) => i.contentDetails?.videoId).filter(Boolean);
   if (!ids.length) return "";
@@ -66,26 +57,7 @@ async function liveNow(channel) {
   return items.find((v) => v.snippet?.liveBroadcastContent === "live")?.id || "";
 }
 
-// Waits until the given stream is no longer live on YouTube
-async function untilEnded(id) {
-  if (!/^[\w-]{11}$/.test(id || "")) { console.log("No stream ID given."); return console.log("ended="); }
-  if (!key) { console.log("YOUTUBE_API_KEY is not set; cannot watch."); return console.log("ended="); }
-  console.log(`Watching ${id} until it ends.`);
-  const end = Date.now() + END_MAX_HOURS * 3600e3;
-  while (Date.now() < end) {
-    try {
-      const { items = [] } = await api("videos", { part: "snippet", id });
-      if (items[0]?.snippet?.liveBroadcastContent !== "live") { console.log("The stream has ended."); return console.log("ended=1"); }
-    } catch (e) { console.warn("Check failed, trying again:", e.message); }
-    await sleep(END_CHECK_SECONDS * 1000);
-  }
-  console.log(`Still live after ${END_MAX_HOURS} hours; stopped watching.`);
-  console.log("ended=");
-}
-
 async function main() {
-  const until = process.argv.indexOf("--until-ended");
-  if (until > -1) return untilEnded(process.argv[until + 1]);
   const w = windowNow(churchClock());
   if (dry) { console.log("church clock:", churchClock(), "window:", w); return; }
   if (!w) { console.log("No service window now or soon; nothing to watch."); return console.log("live="); }
@@ -101,7 +73,6 @@ async function main() {
   while (Date.now() < end) {
     try {
       const id = await liveNow(channel);
-      if (id) console.log(`stream=${id}`); // the workflow then watches for the end of it
       if (id && current.status === "live" && current.liveVideoId === id) {
         console.log("Watch Live already shows this stream; nothing to do.");
         return console.log("live=");
@@ -113,4 +84,4 @@ async function main() {
   console.log("Window ended without a live stream.");
   console.log("live=");
 }
-main().catch((e) => { console.error("Live watcher stopped:", e.message); console.log(process.argv.includes("--until-ended") ? "ended=" : "live="); });
+main().catch((e) => { console.error("Live watcher stopped:", e.message); console.log("live="); });

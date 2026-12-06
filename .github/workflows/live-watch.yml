@@ -7,10 +7,6 @@
 # asks YouTube every 45 seconds whether the channel is live, and as soon as it is, starts
 # "Update website from dashboard" (cms-publish.yml), which switches the Watch Live player.
 #
-# It then keeps watching that stream (job "until-ended", once a minute, up to 5 hours) and
-# starts the website update again as soon as it ends, so the live dot and "live now" bars go
-# away within a few minutes (on 29 Nov 2026 no scheduled update ran until 12:03 PM).
-#
 # Watch windows and check interval: scripts/live-watch.mjs (Eastern time).
 # The start times below are in UTC and cover both summer (EDT) and winter (EST) time:
 #   Sunday:  every 10 min 13:03–14:53 UTC (8:03–9:53 AM EST / 9:03–10:53 AM EDT)
@@ -38,8 +34,6 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 240
-    outputs:
-      stream: ${{ steps.watch.outputs.stream }}
     steps:
       - uses: actions/checkout@v4
 
@@ -51,35 +45,10 @@ jobs:
         id: watch
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}  # only this step sees the key
-        run: node scripts/live-watch.mjs | tee watch.log && grep -E '^(live|stream)=' watch.log >> "$GITHUB_OUTPUT"
+        run: node scripts/live-watch.mjs | tee watch.log && grep '^live=' watch.log | tail -1 >> "$GITHUB_OUTPUT"
 
       - name: Update the website now
         if: steps.watch.outputs.live != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run cms-publish.yml --ref main
-
-  until-ended:
-    needs: watch
-    if: needs.watch.outputs.stream != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 320
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Wait for the stream to end
-        id: end
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}  # only this step sees the key
-          STREAM_ID: ${{ needs.watch.outputs.stream }}
-        run: node scripts/live-watch.mjs --until-ended "$STREAM_ID" | tee end.log && grep '^ended=' end.log | tail -1 >> "$GITHUB_OUTPUT"
-
-      - name: Update the website now
-        if: steps.end.outputs.ended != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run cms-publish.yml --ref main
