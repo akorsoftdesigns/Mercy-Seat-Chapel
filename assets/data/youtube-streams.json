@@ -1,5 +1,11 @@
 [
  {
+  "id": "wPervuao80c",
+  "title": "Sunday Service | December 13th,  2026",
+  "published": "2026-12-13T15:00:28Z",
+  "date": "2026-12-13"
+ },
+ {
   "id": "PZSunPveKd0",
   "title": "The Seed and The Future | POM | December 2026",
   "published": "2026-12-12T16:59:17Z",
@@ -82,11 +88,5 @@
   "title": "Day 2 | Daniel Fast | Prayers",
   "published": "2026-10-27T23:31:24Z",
   "date": "2026-10-27"
- },
- {
-  "id": "7cy7owEra9E",
-  "title": "MSC Livestream",
-  "published": "2026-10-25T14:00:47Z",
-  "date": "2026-10-25"
  }
 ]
