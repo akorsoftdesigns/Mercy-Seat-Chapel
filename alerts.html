@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Phone Alerts – Mercy Seat Chapel</title>
+  <meta name="description" content="Turn on Mercy Seat Chapel alerts on your phone and choose which ones you get.">
+  <!-- Settings page for phone alerts (main.js initAlerts). Not listed in search engines or the sitemap. -->
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- Browser-tab icon: blue on light themes, white on dark themes (favicon.svg switches automatically) -->
+  <link rel="icon" href="assets/images/msc-favicon.png" type="image/png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/images/logo-ms-mark.png" type="image/png" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <!-- Installable app (PWA): name, icons and colours live in manifest.webmanifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1B3068">
+  <meta name="apple-mobile-web-app-title" content="MSC">
+</head>
+<body>
+  <div data-site-header></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" style="background-image:url('assets/images/hero-5.jpg')"></div>
+      <div class="container">
+        <ol class="crumbs"><li><a href="index.html">Home</a></li><li>Phone Alerts</li></ol>
+        <h1>Phone Alerts</h1>
+        <p>Get a short alert when we go live or have news. You choose which ones.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container alerts">
+        <!-- "This phone" card. Its wording for each situation is below; main.js (initAlerts) shows the right part.
+             The list of alert types is ALERT_TOPICS in main.js. -->
+        <div class="form-card alerts-card" data-alerts>
+          <div class="alerts-card__head">
+            <span class="alerts-card__ico" aria-hidden="true"><i data-lucide="smartphone"></i></span>
+            <h2 data-alerts-device>This phone</h2>
+            <span class="alerts-status" data-alerts-status>Off</span>
+          </div>
+
+          <p class="notice alerts-test" data-alerts-test hidden><i data-lucide="flask-conical"></i><span><strong>Test mode:</strong> alerts aren’t connected yet, so nothing will be sent. Turning them on still shows how it works.</span></p>
+
+          <div data-alerts-state="loading"><p>Checking this device…</p></div>
+
+          <div data-alerts-state="off" hidden>
+            <p>Turn on alerts to hear from us on this device. It will ask for your permission first, and you can turn alerts off at any time.</p>
+            <button class="btn btn--primary" type="button" data-alerts-on><i data-lucide="bell-ring"></i> Turn on alerts</button>
+          </div>
+
+          <div data-alerts-state="on" hidden>
+            <fieldset class="alerts-topics">
+              <legend>Send me alerts for</legend>
+              <div data-alerts-topics></div>
+            </fieldset>
+            <p class="alerts-saved" data-alerts-saved role="status" aria-live="polite"></p>
+            <button class="btn btn--outline btn--sm" type="button" data-alerts-off><i data-lucide="bell-off"></i> Turn off alerts on this device</button>
+          </div>
+
+          <div data-alerts-state="ios-install" hidden>
+            <p class="notice"><i data-lucide="info"></i><span>On iPhone and iPad, alerts only work in the Mercy Seat app on your Home Screen. Add the app first, open it from your Home Screen, then come back to this page.</span></p>
+            <button class="btn btn--secondary" type="button" data-alerts-install><i data-lucide="square-plus"></i> Show me how</button>
+          </div>
+
+          <div data-alerts-state="blocked" hidden>
+            <p class="notice"><i data-lucide="bell-off"></i><span>Alerts are blocked for this site. To allow them, open your phone’s or browser’s settings for Mercy Seat, choose <strong>Notifications</strong> and switch them on. Then come back to this page.</span></p>
+          </div>
+
+          <div data-alerts-state="unsupported" hidden>
+            <p class="notice"><i data-lucide="info"></i><span>This browser can’t show alerts. Try Chrome, Edge, Firefox or Samsung Internet. On iPhone, use the Mercy Seat app from your Home Screen.</span></p>
+          </div>
+
+          <div data-alerts-state="error" hidden>
+            <p class="notice"><i data-lucide="triangle-alert"></i><span>Something went wrong turning on alerts. Please check your internet connection and try again.</span></p>
+            <button class="btn btn--primary" type="button" data-alerts-on><i data-lucide="rotate-cw"></i> Try again</button>
+          </div>
+        </div>
+
+        <p class="alerts-privacy">Phone alerts don’t need your name, email or phone number. Your choices are saved on this device. Read our <a href="privacy.html">Privacy Policy</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

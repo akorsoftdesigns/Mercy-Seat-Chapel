@@ -285,6 +285,47 @@ small, .small { font-size: 14px; }
 .nav-search:hover, .nav-search:focus-visible { color: var(--c-secondary-light); }
 .nav-search svg { width: 18px; height: 18px; }
 
+/* "Install the app" (main.js initInstallApp): hidden until the browser can install the site */
+[data-install-app][hidden] { display: none; }
+.nav-install {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-left: 4px; padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: 10px; background: transparent;
+  color: var(--c-white); font: 600 14px/1 var(--f-body); white-space: nowrap; cursor: pointer;
+  transition: color .2s var(--ease), border-color .2s var(--ease);
+}
+.nav-install:hover, .nav-install:focus-visible { color: var(--c-secondary-light); border-color: var(--c-secondary-light); }
+.nav-install svg { width: 16px; height: 16px; }
+/* iPhone/iPad steps: a sheet over the page (native <dialog>: Escape and the Got it button close it) */
+.install-sheet {
+  width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px - env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+  padding: 24px; border: 0; border-radius: var(--r-card); box-shadow: var(--shadow-md);
+  background: var(--c-white); color: var(--c-text);
+}
+.install-sheet::backdrop { background: rgba(16, 28, 51, .55); }
+.install-sheet[open] { animation: menuDrop .3s var(--ease); }
+.install-sheet__head { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+.install-sheet__head img { border-radius: 12px; flex-shrink: 0; }
+.install-sheet h2 { margin: 0 0 4px; font: 700 19px/1.25 var(--f-heading); color: var(--c-primary); }
+.install-sheet__head p, .install-sheet__note { margin: 0; font-size: 15px; }
+.install-sheet__note { margin-bottom: 14px; padding: 10px 12px; border-radius: 8px; background: var(--c-soft); }
+.install-steps { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
+.install-steps li { display: grid; grid-template-columns: 124px 1fr; gap: 14px; align-items: center; }
+.install-steps p { margin: 0; font-size: 15px; line-height: 1.45; }
+.install-steps p svg { width: 17px; height: 17px; vertical-align: -3px; color: #0A84FF; }
+/* Little drawings of the iPhone screens (decorative; the text says everything) */
+.install-pic { height: 64px; border-radius: 10px; background: var(--c-soft); border: 1px solid var(--c-border); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px; font-size: 10px; color: var(--c-dark); overflow: hidden; }
+.install-pic .is-hit { outline: 2px solid var(--c-secondary); outline-offset: 2px; border-radius: 6px; }
+.install-pic--bar span { width: 20px; height: 6px; border-radius: 3px; background: #CBD5E1; }
+.install-pic--bar svg { width: 22px; height: 22px; color: #0A84FF; }
+.install-pic--sheet { flex-direction: column; align-items: stretch; gap: 3px; font-size: 9.5px; }
+.install-pic--sheet span { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; background: var(--c-white); white-space: nowrap; }
+.install-pic--sheet svg { width: 11px; height: 11px; }
+.install-pic--add { flex-direction: column; gap: 2px; position: relative; }
+.install-pic--add img { border-radius: 9px; }
+.install-pic--add b { position: absolute; top: 6px; right: 8px; padding: 0 3px; color: #0A84FF; font-size: 11px; }
+.install-sheet__close { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .install-sheet[open] { animation: none; } }
+
 /* Search panel (opened by .nav-search; see initSearch in main.js) */
 .search-panel {
   position: fixed; inset: 0; z-index: 200;
@@ -1408,6 +1449,33 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 .notice p { margin: 0; }
 .notice__text { display: grid; gap: 8px; }
 
+/* Phone alerts page (alerts.html, main.js initAlerts): the "This phone" card */
+.alerts { max-width: 720px; }
+.alerts-card { display: grid; gap: 20px; }
+.alerts-card [hidden] { display: none; }
+.alerts-card > [data-alerts-state]:not([hidden]) { display: grid; gap: 16px; justify-items: start; }
+.alerts-card p { margin: 0; }
+.alerts-card__head { display: flex; align-items: center; gap: 14px; }
+.alerts-card__head h2 { margin: 0; font-size: var(--fs-h4); flex: 1; }
+.alerts-card__ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--c-soft); color: var(--c-primary); flex-shrink: 0; }
+.alerts-card__ico svg { width: 24px; height: 24px; }
+.alerts-status { padding: 6px 12px; border-radius: 999px; background: var(--c-soft); color: var(--c-muted); font: 700 13px/1 var(--f-heading); }
+.alerts-status.is-on { background: #EEF5EE; color: #24502A; } /* the word On/Off says it too, not only the colour */
+.alerts-topics { width: 100%; margin: 0; padding: 0; border: 0; }
+.alerts-topics legend { margin-bottom: 8px; padding: 0; font-weight: 600; color: var(--c-primary); }
+.alerts-topic { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--c-border); cursor: pointer; }
+.alerts-topic strong { display: block; color: var(--c-dark); font-size: 16px; }
+.alerts-topic small { display: block; margin-top: 2px; color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+/* On/off switch (a real checkbox, so keyboards and screen readers work as usual) */
+.alerts-topic input { appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: #CBD5E1; cursor: pointer; transition: background-color .2s var(--ease); }
+.alerts-topic input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--c-white); box-shadow: 0 1px 3px rgba(16, 28, 51, .3); transition: transform .2s var(--ease); }
+.alerts-topic input:checked { background: var(--c-primary); }
+.alerts-topic input:checked::after { transform: translateX(20px); }
+.alerts-topic input:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 2px; }
+.alerts-saved { min-height: 1.4em; font-size: 14px; color: var(--c-muted); }
+.alerts-privacy { margin: 20px 0 0; font-size: 14px; color: var(--c-muted); }
+@media (prefers-reduced-motion: reduce) { .alerts-topic input, .alerts-topic input::after { transition: none; } }
+
 /* Jobs */
 .job { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 24px 28px; background: var(--c-white); border: 1px solid var(--c-border); border-radius: var(--r-card); transition: box-shadow .2s, transform .2s; }
 .job:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
@@ -1468,6 +1536,12 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
 .lost__links a { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font: 600 15px/1.3 var(--f-heading); color: var(--c-primary); text-decoration: none; }
 .lost__links a:hover { color: var(--c-accent); }
 .lost__links svg { width: 18px; height: 18px; color: var(--c-secondary); }
+/* "You're offline" page (offline.html, shown by sw.js): same look as the 404 page, one centred column */
+.lost--offline .lost__text { max-width: 620px; margin: 0 auto; text-align: center; }
+.lost--offline .btn-row { justify-content: center; }
+.lost--offline .scripture { display: inline-block; text-align: left; }
+.offline-badge { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 50%; background: var(--c-primary); color: var(--c-white); }
+.offline-badge svg { width: 32px; height: 32px; }
 
 .bible { --w: min(420px, 82vw); --h: calc(var(--w) * .66); position: relative; width: var(--w); margin: 0 auto; padding-bottom: 40px; }
 .bible__book { position: relative; width: var(--w); height: var(--h); perspective: 1600px; transform: rotateX(18deg); transform-style: preserve-3d; animation: bibleFloat 6s ease-in-out infinite; }
@@ -1785,6 +1859,86 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
 .to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
 .to-top:hover { background: var(--c-secondary-hover); color: var(--c-white); }
 .to-top svg { width: 20px; height: 20px; }
+
+/* ---------- App menus (main.js renderAppNav; html.has-app-nav) ----------
+   Phones and tablets: a bar along the bottom. Computers (1024px+): a side menu instead of the top bar. */
+.app-bar, .app-side { display: none; }
+:root { --app-bar-h: 64px; --app-side-w: 264px; }
+
+@media (max-width: 1023px) {
+  .has-app-nav .app-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 95;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    height: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--c-primary); box-shadow: 0 -6px 24px rgba(16, 28, 51, .18);
+  }
+  .app-bar__item {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border: 0; background: none; color: rgba(255, 255, 255, .72); text-decoration: none; cursor: pointer;
+    font: 600 12px/1 var(--f-body); transition: color .2s var(--ease);
+  }
+  .app-bar__item svg { width: 22px; height: 22px; }
+  .app-bar__item:hover { color: var(--c-white); }
+  /* Current page: coral icon and white label, plus a small bar above (not colour alone) */
+  .app-bar__item[aria-current="page"] { color: var(--c-white); }
+  .app-bar__item[aria-current="page"] svg { color: var(--c-secondary); }
+  .app-bar__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-secondary); }
+  .app-bar__item:focus-visible { outline: 2px solid var(--c-white); outline-offset: -4px; border-radius: 10px; }
+  /* Room for the bar under the page; the menu button moves into the bar */
+  .has-app-nav body { padding-bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); }
+  .has-app-nav .nav-toggle { display: none; }
+  .has-app-nav .to-top { bottom: calc(var(--app-bar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
+}
+/* While the service is live: red dot on Watch */
+.is-live .app-bar__item[href="live.html"]::after { content: ""; position: absolute; top: 10px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--c-secondary); box-shadow: 0 0 0 3px rgba(255, 72, 94, .25); animation: livePulse 1.4s ease-in-out infinite; }
+
+@media (min-width: 1024px) {
+  .has-app-nav .app-side {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 96; width: var(--app-side-w);
+    display: flex; flex-direction: column; gap: 6px; padding: 28px 16px 24px; overflow-y: auto;
+    background: var(--c-primary); color: var(--c-white);
+  }
+  .has-app-nav body { padding-left: var(--app-side-w); }
+  /* The top bar gives way to the side menu (the live bar stays at the top of the page) */
+  .has-app-nav .site-header { left: var(--app-side-w); }
+  .has-app-nav .nav-shell { display: none; }
+  .has-app-nav .page-hero { padding-top: 120px; }
+  .has-app-nav .page-hero--compact { padding-top: 100px; }
+  .has-app-nav .lost { padding-top: 110px; }
+}
+.app-side__brand { display: block; padding: 0 12px 18px; }
+.app-side__brand img { height: 27px; width: auto; }
+.app-side .app-side__search {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; margin: 0 0 10px; padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .75); font: 400 15px/1 var(--f-body); text-align: left;
+}
+.app-side .app-side__search:hover, .app-side .app-side__search:focus-visible { color: var(--c-white); border-color: rgba(255, 255, 255, .5); }
+.app-side__nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.app-side__nav--extra { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.app-side__link {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px;
+  background: none; color: rgba(255, 255, 255, .85); text-decoration: none; text-align: left; cursor: pointer;
+  font: 700 15px/1.2 var(--f-heading); transition: background-color .15s var(--ease), color .15s var(--ease);
+}
+.app-side__link svg { width: 20px; height: 20px; flex-shrink: 0; }
+.app-side__link:hover, .app-side__link:focus-visible { background: rgba(255, 255, 255, .08); color: var(--c-white); }
+.app-side__link[aria-current="page"] { background: rgba(255, 255, 255, .12); color: var(--c-white); box-shadow: inset 3px 0 0 var(--c-secondary); }
+.app-side__link[aria-current="page"] > svg:first-child { color: var(--c-secondary); }
+.app-side__chev { margin-left: auto; transition: transform .2s var(--ease); }
+.app-side__group.is-open .app-side__chev { transform: rotate(180deg); }
+.app-side__sub { list-style: none; margin: 0; padding: 0 0 6px 44px; display: none; }
+.app-side__group.is-open .app-side__sub { display: block; }
+.app-side__sub a { display: block; padding: 8px 10px; border-radius: 6px; color: rgba(255, 255, 255, .72); text-decoration: none; font-size: 14px; }
+.app-side__sub a:hover, .app-side__sub a:focus-visible { color: var(--c-white); background: rgba(255, 255, 255, .06); }
+.app-side__sub a[aria-current="page"] { color: var(--c-secondary-light); font-weight: 700; }
+.is-live .app-side a[href="live.html"]::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--c-secondary); animation: livePulse 1.4s ease-in-out infinite; }
+.app-side__cta { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
+.app-side__cta .btn { min-height: 44px; padding: 12px 16px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-bar__item, .app-side__link, .app-side__chev { transition: none; }
+  .is-live .app-bar__item[href="live.html"]::after, .is-live .app-side a[href="live.html"]::after { animation: none; }
+}
 
 /* ---------- Motion ---------- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }

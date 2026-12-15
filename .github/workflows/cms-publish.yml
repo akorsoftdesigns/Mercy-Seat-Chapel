@@ -15,6 +15,8 @@
 #   Secrets (only for SiteGround upload; leave unset to skip it):
 #     SITEGROUND_HOST, SITEGROUND_USER, SITEGROUND_PORT (usually 18765),
 #     SITEGROUND_SSH_KEY (private key, no passphrase), SITEGROUND_PATH (e.g. www/mercyseatchapel.org/public_html/)
+#   Phone alerts (optional; leave unset to skip): variable VAPID_PUBLIC_KEY and secret VAPID_PRIVATE_KEY,
+#     made with scripts/make-vapid-keys.mjs. Steps: docs/cms/phone-alerts.md
 # Full instructions: docs/cms/deployment.md
 name: Update website from dashboard
 
@@ -48,6 +50,7 @@ jobs:
       SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       SANITY_DATASET: ${{ vars.SANITY_DATASET || 'production' }}
       HAS_SITEGROUND: ${{ secrets.SITEGROUND_HOST != '' }}
+      HAS_ALERTS: ${{ secrets.VAPID_PRIVATE_KEY != '' && vars.VAPID_PUBLIC_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -97,3 +100,35 @@ jobs:
             -e "ssh -i ~/.ssh/siteground -p $PORT" \
             ./ "$USER@$HOST:$DEST"
           rm -f ~/.ssh/siteground
+
+      # Phone alerts: "We're live" (once per stream) and alerts published in the dashboard.
+      # The list of phones stays on SiteGround, outside the public website folder (api/alerts.php);
+      # it is copied here only for this step and deleted straight after.
+      - name: Send phone alerts
+        if: env.HAS_SITEGROUND == 'true' && env.HAS_ALERTS == 'true'
+        env:
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}  # only this step sees the key
+          SSH_KEY: ${{ secrets.SITEGROUND_SSH_KEY }}
+          HOST: ${{ secrets.SITEGROUND_HOST }}
+          USER: ${{ secrets.SITEGROUND_USER }}
+          PORT: ${{ secrets.SITEGROUND_PORT || '18765' }}
+          DEST: ${{ secrets.SITEGROUND_PATH }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/siteground
+          chmod 600 ~/.ssh/siteground
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SITE_DIR="${DEST%/}"
+          PRIVATE="$(dirname "$SITE_DIR")/msc-alerts"
+          remote() { ssh -i ~/.ssh/siteground -p "$PORT" "$USER@$HOST" "$@"; }
+          W="$RUNNER_TEMP/alerts"; mkdir -p "$W"
+          remote "mkdir -p '$PRIVATE' && chmod 700 '$PRIVATE'; cat '$PRIVATE/subscriptions.json' 2>/dev/null || echo '{}'" > "$W/subs.json"
+          remote "cat '$PRIVATE/sent.json' 2>/dev/null || echo '{}'" > "$W/sent.json"
+          npm install --no-save --no-package-lock --silent web-push@3.6.7
+          node scripts/send-alerts.mjs --subs "$W/subs.json" --state "$W/sent.json" --gone "$W/gone.json"
+          remote "cat > '$PRIVATE/sent.json'" < "$W/sent.json"
+          if [ "$(cat "$W/gone.json")" != "[]" ]; then
+            remote "cat > '$PRIVATE/gone.json' && php '$SITE_DIR/api/alerts.php' --remove '$PRIVATE/gone.json' && rm -f '$PRIVATE/gone.json'" < "$W/gone.json"
+          fi
+          rm -rf "$W" ~/.ssh/siteground

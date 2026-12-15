@@ -87,7 +87,7 @@ Without the next step, updates still arrive within 30 minutes through the schedu
    - URL: `https://api.github.com/repos/akorsoftdesigns/Mercy-Seat-Chapel/dispatches`
    - Dataset: `production`
    - Trigger on: Create, Update, Delete
-   - Filter: `_type in ["siteSettings","homepage","announcement","event","sermon","ministry","department","outreach","leader","job"]`
+   - Filter: `_type in ["siteSettings","homepage","announcement","phoneAlert","event","sermon","ministry","department","outreach","leader","job"]` (`phoneAlert` makes dashboard phone alerts go out within minutes; see phone-alerts.md)
    - Projection: `{"event_type": "sanity-publish"}`
    - HTTP method: POST
    - HTTP headers: `Authorization` = `Bearer <the token>`, and `Accept` = `application/vnd.github+json`

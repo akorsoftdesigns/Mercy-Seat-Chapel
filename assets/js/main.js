@@ -19,8 +19,22 @@ const SITE_FIXED = {
   sermonsChannelUrl: "https://www.youtube.com/@mscsermons/streams",
   // The church's position on Google Maps (latitude,longitude), where the map "zoom in" on the Contact and
   // Plan a Visit pages heads (main.js initMapZoom). Update it together with the address if the church moves.
-  mapCenter: "39.1448497,-77.1731099"
+  mapCenter: "39.1448497,-77.1731099",
+  // Phone alerts (alerts.html, main.js initAlerts). Either empty = test mode: people can try it, nothing is sent.
+  // Test mode also applies on any address other than the website above (e.g. the GitHub Pages test copy).
+  // alertsPublicKey: the PUBLIC half of the VAPID key pair (safe to show here). It must match the GitHub
+  //   variable VAPID_PUBLIC_KEY; the private half is only a GitHub secret (see docs/cms/phone-alerts.md).
+  // alertsUrl: the program on SiteGround that saves each device's alert choices (api/alerts.php).
+  alertsPublicKey: "",
+  alertsUrl: "api/alerts.php"
 };
+
+// Kinds of phone alert people can choose (alerts.html). "id" is what the server uses; keep it once in use.
+const ALERT_TOPICS = [
+  { id: "live", label: "We’re live", hint: "When the Sunday service or Bible Study starts streaming." },
+  { id: "events", label: "Events & announcements", hint: "New programs, special events and church notices." },
+  { id: "messages", label: "Messages from the church", hint: "Occasional important news, like a change of service time." }
+];
 
 /* Contact details, service times, links and the Watch Live video are edited in the
    content dashboard (Site Settings). The block between the cms: markers is rewritten
@@ -83,6 +97,21 @@ const NAV = [
   { label: "Contact", href: "contact.html" }
 ];
 
+/* App menus (renderAppNav): a bar along the bottom on phones and tablets, a side menu on computers.
+   APP_NAV says where they appear: "app" = only in the installed app (the website keeps its usual
+   top menu), "everywhere" = also on the website, "off" = never. */
+const APP_NAV = "app";
+// Bottom bar on phones and tablets ("menu: true" opens the full menu). Icons: lucide.dev/icons
+const APP_BAR = [
+  { label: "Home", href: "index.html", icon: "house" },
+  { label: "Watch", href: "live.html", icon: "radio", pages: ["sermons.html"] },
+  { label: "Events", href: "events.html", icon: "calendar-days" },
+  { label: "Give", href: "give.html", icon: "heart-handshake" },
+  { label: "Menu", menu: true, icon: "menu" }
+];
+// Side menu icons for the NAV items above (same labels); its other links follow NAV
+const APP_SIDE_ICONS = { Home: "house", About: "info", Connect: "users", Sermons: "circle-play", Contact: "mail" };
+
 const BRAND_ICONS = {
   youtube: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r=".6" fill="currentColor"/></svg>',
@@ -124,14 +153,15 @@ function renderHeader() {
     if (!item.children) return `<div class="m-group"><a href="${item.href}">${item.label}</a></div>`;
     return `<div class="m-group"><button type="button" aria-expanded="false">${item.label}<i data-lucide="plus"></i></button>
       <div class="m-sub"><div>${item.children.map((c) => `<a href="${c.href}">${c.label}</a>`).join("")}</div></div></div>`;
-  }).join("") + `<div class="m-group m-group--search"><form class="m-searchbar" role="search"><input type="search" placeholder="Search" aria-label="Search the site" autocomplete="off" enterkeyhint="search"><button type="submit" aria-label="Search" aria-controls="site-search"><i data-lucide="search"></i></button></form></div>`;
+  }).join("") + `<div class="m-group" data-install-app hidden><button type="button">Install the app<i data-lucide="download"></i></button></div>` +
+    `<div class="m-group m-group--search"><form class="m-searchbar" role="search"><input type="search" placeholder="Search" aria-label="Search the site" autocomplete="off" enterkeyhint="search"><button type="submit" aria-label="Search" aria-controls="site-search"><i data-lucide="search"></i></button></form></div>`;
 
   el.outerHTML = `
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header" id="site-header">
     <div class="nav-shell">
       <a class="brand" href="index.html" aria-label="${SITE.name} home"><img src="${SITE.logo}" alt="${SITE.name}" width="141" height="27"></a>
-      <nav class="primary-nav" aria-label="Primary"><ul>${items}<li>${searchBtn("")}</li></ul></nav>
+      <nav class="primary-nav" aria-label="Primary"><ul>${items}<li>${searchBtn("")}</li><li data-install-app hidden><button class="nav-install" type="button"><i data-lucide="download"></i>Install app</button></li></ul></nav>
       <div class="nav-actions">
         <a class="btn btn--outline-light nav-cta nav-give" href="give.html">Give</a>
         <a class="btn btn--primary nav-cta nav-visit" href="plan-a-visit.html">Plan Your Visit</a>
@@ -161,7 +191,77 @@ function renderHeader() {
       <p class="search-panel__status" aria-live="polite"></p>
       <ul class="search-panel__results"></ul>
     </div>
-  </div>`;
+  </div>
+  <dialog class="install-sheet" id="install-ios" aria-labelledby="install-ios-title">
+    <div class="install-sheet__head">
+      <img src="assets/images/app/icon-192.png" alt="" width="56" height="56">
+      <div><h2 id="install-ios-title">Add ${SITE.name} to your Home Screen</h2>
+      <p>iPhones and iPads have no install button. It takes three taps:</p></div>
+    </div>
+    <p class="install-sheet__note" data-ios-inapp hidden>First open this page in Safari: tap <b>•••</b> or the compass icon and choose <b>Open in Safari</b> (or Open in Browser).</p>
+    <ol class="install-steps">
+      <li>
+        <div class="install-pic install-pic--bar" aria-hidden="true"><span></span><i data-lucide="share" class="is-hit"></i><span></span></div>
+        <p><b>1.</b> Tap the <b>Share</b> button <i data-lucide="share" aria-label="(square with an arrow)"></i> <span data-ios-share-where>at the bottom of Safari. On newer iPhones, tap <b>•••</b> first, then Share.</span></p>
+      </li>
+      <li>
+        <div class="install-pic install-pic--sheet" aria-hidden="true"><span>Copy</span><span class="is-hit">Add to Home Screen <i data-lucide="square-plus"></i></span><span>Add Bookmark</span></div>
+        <p><b>2.</b> Scroll down the list and tap <b>Add to Home Screen</b>.</p>
+      </li>
+      <li>
+        <div class="install-pic install-pic--add" aria-hidden="true"><img src="assets/images/app/icon-192.png" alt="" width="40" height="40"><span>MSC</span><b class="is-hit">Add</b></div>
+        <p><b>3.</b> Tap <b>Add</b> at the top right. The MSC icon appears on your Home Screen: open the app from there.</p>
+      </li>
+    </ol>
+    <button class="btn btn--secondary install-sheet__close" type="button">Got it</button>
+  </dialog>`;
+}
+
+/* App menus (see APP_NAV / APP_BAR above): built from the same NAV list as the header, so a menu
+   change is made once. Phones and tablets (under 1024px) get the bottom bar; computers the side menu. */
+function renderAppNav() {
+  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (APP_NAV === "off" || (APP_NAV === "app" && !inApp)) return;
+  document.documentElement.classList.add("has-app-nav");
+  const here = (item) => isCurrent(item.href) || (item.pages || []).includes(currentPage) || (item.children || []).some((c) => isCurrent(c.href));
+  const cur = (on) => (on ? ' aria-current="page"' : "");
+
+  const bar = APP_BAR.map((b) => b.menu
+    ? `<button type="button" class="app-bar__item" data-app-menu aria-controls="mobile-menu"><i data-lucide="${b.icon}"></i><span>${b.label}</span></button>`
+    : `<a class="app-bar__item" href="${b.href}"${cur(here(b))}><i data-lucide="${b.icon}"></i><span>${b.label}</span></a>`).join("");
+
+  const side = NAV.map((item, i) => {
+    const icon = `<i data-lucide="${APP_SIDE_ICONS[item.label] || "circle"}"></i>`;
+    if (!item.children) return `<li><a class="app-side__link" href="${item.href}"${cur(isCurrent(item.href))}>${icon}${item.label}</a></li>`;
+    const open = here(item);
+    return `<li class="app-side__group${open ? " is-open" : ""}">
+      <button class="app-side__link" type="button" aria-expanded="${open}" aria-controls="side-${i}"${cur(open)}>${icon}${item.label}<i data-lucide="chevron-down" class="app-side__chev"></i></button>
+      <ul class="app-side__sub" id="side-${i}">${item.children.map((c) => `<li><a href="${c.href}"${cur(isCurrent(c.href))}>${c.label}</a></li>`).join("")}</ul>
+    </li>`;
+  }).join("");
+
+  document.body.insertAdjacentHTML("beforeend", `
+  <nav class="app-bar" aria-label="App">${bar}</nav>
+  <aside class="app-side" aria-label="Menu">
+    <a class="app-side__brand" href="index.html" aria-label="${SITE.name} home"><img src="${SITE.logo}" alt="${SITE.name}" width="141" height="27"></a>
+    <button class="app-side__search nav-search" type="button" aria-controls="site-search" aria-expanded="false"><i data-lucide="search"></i>Search</button>
+    <ul class="app-side__nav">${side}</ul>
+    <ul class="app-side__nav app-side__nav--extra">
+      <li><a class="app-side__link" href="alerts.html"${cur(isCurrent("alerts.html"))}><i data-lucide="bell"></i>Phone Alerts</a></li>
+      <li data-install-app hidden><button class="app-side__link" type="button"><i data-lucide="download"></i>Install the app</button></li>
+    </ul>
+    <div class="app-side__cta">
+      <a class="btn btn--primary" href="plan-a-visit.html">Plan Your Visit</a>
+      <a class="btn btn--outline-light" href="give.html">Give</a>
+    </div>
+  </aside>`);
+
+  // Side menu groups open and close; the bar's Menu button opens the full menu (initHeader's mobile menu)
+  document.querySelectorAll(".app-side__group > button").forEach((b) => b.addEventListener("click", () => {
+    const open = b.parentElement.classList.toggle("is-open");
+    b.setAttribute("aria-expanded", String(open));
+  }));
+  document.querySelector("[data-app-menu]").addEventListener("click", () => document.querySelector(".nav-toggle")?.click());
 }
 
 // Search button in the header's centre menu (wide screens); smaller screens use the Search item in the mobile menu
@@ -188,6 +288,7 @@ function renderFooter() {
             <li><a href="departments.html">Departments</a></li>
             <li><a href="leadership.html">Leadership</a></li>
             <li><a href="events.html">Events &amp; Programs</a></li>
+            <li><a href="alerts.html">Phone Alerts</a></li>
             <li><a href="https://workers.mercyseatchapel.org" target="_blank" rel="noopener">MSC Workers</a></li>
           </ul>
         </div>
@@ -320,6 +421,163 @@ function initHeader() {
       other.setAttribute("aria-expanded", String(isThis && open));
     });
   }));
+}
+
+/* "Install the app" (installable web app / PWA; name, icons and colours are in manifest.webmanifest).
+   The buttons (data-install-app: one in the wide-screen menu, one in the phone menu) stay hidden unless
+   the site can be installed: Chrome/Edge on Android and computers → the browser's own install prompt;
+   iPhone/iPad (no install button there) → the "Add to Home Screen" steps (#install-ios).
+   Hidden while running as the installed app and once it has been installed. */
+let installPrompt = null; // the browser's install prompt, saved until the button is tapped (it can arrive before the page is set up)
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; document.dispatchEvent(new Event("msc:installable")); });
+function initInstallApp() {
+  const spots = [...document.querySelectorAll("[data-install-app]")];
+  const sheet = document.getElementById("install-ios");
+  if (!spots.length) return;
+  const show = (on) => spots.forEach((s) => { s.hidden = !on; });
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (installed) return show(false);
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (installPrompt) show(true);
+  document.addEventListener("msc:installable", () => show(true));
+  window.addEventListener("appinstalled", () => { installPrompt = null; show(false); });
+  if (isIOS && sheet) {
+    // Chrome/Firefox/Edge on iPhone keep Share next to the address bar; apps like Instagram must hand over to Safari first
+    if (/CriOS|FxiOS|EdgiOS/.test(ua)) sheet.querySelector("[data-ios-share-where]").textContent = "next to the address bar (top or bottom of the screen).";
+    if (/FBAN|FBAV|Instagram|Line\/|GSA\//.test(ua)) sheet.querySelector("[data-ios-inapp]").hidden = false;
+    show(true);
+  }
+  spots.forEach((s) => s.querySelector("button").addEventListener("click", async () => {
+    if (installPrompt) {
+      const p = installPrompt; installPrompt = null;
+      show(false); // a prompt can be used once; the browser offers a new one later if it was dismissed
+      p.prompt();
+      await p.userChoice.catch(() => {});
+    } else if (sheet) {
+      sheet.showModal();
+    }
+  }));
+  if (sheet) {
+    sheet.querySelector(".install-sheet__close").addEventListener("click", () => sheet.close());
+    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
+  }
+}
+
+/* The app's background helper (sw.js): faster loading and a "You're offline" page instead of a browser error.
+   Pages are always fetched fresh when online, so published changes show straight away; when sw.js itself
+   changes, open apps pick up the new version by themselves (checked again whenever the app is reopened). */
+function initServiceWorker() {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => { /* the site works the same without it */ });
+}
+
+/* Phone alerts (alerts.html, "This phone" card). Permission is asked only when someone taps "Turn on alerts".
+   Each device's choices are kept on the device (localStorage "msc-alerts") and, once SITE.alertsUrl and
+   SITE.alertsPublicKey are set, sent to our server as JSON: { action: "subscribe" | "update" | "unsubscribe",
+   subscription, topics }. No name, email or phone number is involved. The alert itself is shown by sw.js. */
+function initAlerts() {
+  const card = document.querySelector("[data-alerts]");
+  if (!card) return;
+  const STORE = "msc-alerts";
+  const siteHost = new URL(SITE.website).hostname.replace(/^www\./, "");
+  const live = Boolean(SITE.alertsPublicKey && SITE.alertsUrl) && location.hostname.replace(/^www\./, "") === siteHost;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const supported = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window && window.isSecureContext;
+  const device = /iPad/.test(ua) || (isIOS && !/iPhone|iPod/.test(ua)) || (/Android/.test(ua) && !/Mobi/.test(ua)) ? "This tablet" : /Mobi|Android|iPhone|iPod/.test(ua) ? "This phone" : "This computer";
+  card.querySelector("[data-alerts-device]").textContent = device;
+  card.querySelector("[data-alerts-test]").hidden = live;
+  const saved = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } };
+  const save = (topics) => localStorage.setItem(STORE, JSON.stringify({ topics }));
+  const send = (body) => live ? fetch(SITE.alertsUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); }) : Promise.resolve();
+  const subscription = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+
+  // The alert-type switches
+  const list = card.querySelector("[data-alerts-topics]");
+  list.innerHTML = ALERT_TOPICS.map((t) => `<label class="alerts-topic"><span><strong>${t.label}</strong><small>${t.hint}</small></span><input type="checkbox" role="switch" value="${t.id}"></label>`).join("");
+  const boxes = [...list.querySelectorAll("input")];
+  const note = card.querySelector("[data-alerts-saved]");
+
+  const show = (state) => {
+    card.querySelectorAll("[data-alerts-state]").forEach((el) => { el.hidden = el.dataset.alertsState !== state; });
+    const status = card.querySelector("[data-alerts-status]");
+    status.textContent = state === "on" ? "On" : "Off";
+    status.classList.toggle("is-on", state === "on");
+    if (state === "on") { const s = saved(); boxes.forEach((b) => { b.checked = !s || s.topics.includes(b.value); }); }
+    window.lucide && lucide.createIcons();
+  };
+
+  const check = async () => {
+    if (isIOS && !inApp) return show("ios-install");
+    if (!supported) return show("unsupported");
+    if (Notification.permission === "denied") return show("blocked");
+    const on = Notification.permission === "granted" && saved() && (!live || await subscription());
+    show(on ? "on" : "off");
+  };
+
+  const turnOn = async (btn) => {
+    btn.classList.add("is-loading"); btn.disabled = true;
+    try {
+      const permission = await Notification.requestPermission(); // the browser's own question, only after a tap
+      if (permission !== "granted") return check();
+      const reg = await navigator.serviceWorker.ready;
+      const topics = ALERT_TOPICS.map((t) => t.id);
+      if (live) {
+        const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(SITE.alertsPublicKey) });
+        await send({ action: "subscribe", subscription: sub.toJSON(), topics });
+      }
+      save(topics);
+      show("on");
+      reg.showNotification("Alerts are on", { body: "This is how Mercy Seat alerts will look on this device.", icon: "assets/images/app/icon-192.png", badge: "assets/images/logo-ms-mark.png", tag: "msc-welcome", data: { url: "alerts.html" } }).catch(() => {});
+    } catch (e) {
+      show("error");
+    } finally {
+      btn.classList.remove("is-loading"); btn.disabled = false;
+    }
+  };
+
+  card.querySelectorAll("[data-alerts-on]").forEach((b) => b.addEventListener("click", () => turnOn(b)));
+  card.querySelector("[data-alerts-install]").addEventListener("click", () => document.getElementById("install-ios")?.showModal());
+  boxes.forEach((b) => b.addEventListener("change", async () => {
+    const topics = boxes.filter((x) => x.checked).map((x) => x.value);
+    save(topics);
+    note.textContent = "Saving…";
+    try {
+      if (live) await send({ action: "update", subscription: (await subscription())?.toJSON(), topics });
+      note.textContent = topics.length ? "Saved." : "Saved. You won’t get any alerts until you switch one on.";
+    } catch { note.textContent = "Couldn’t save. Please check your internet connection."; }
+  }));
+  card.querySelector("[data-alerts-off]").addEventListener("click", async () => {
+    try {
+      const sub = supported ? await subscription() : null;
+      if (sub) { await send({ action: "unsubscribe", subscription: sub.toJSON() }).catch(() => {}); await sub.unsubscribe(); }
+    } finally {
+      localStorage.removeItem(STORE);
+      note.textContent = "";
+      check();
+    }
+  });
+  check();
+}
+
+// The VAPID public key as the bytes the browser expects
+function keyBytes(base64url) {
+  const raw = atob((base64url + "=".repeat((4 - base64url.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/* "You're offline" page (offline.html): Try again reloads the page that was asked for; it also reloads by itself
+   when the connection comes back. Opened directly, it goes to the homepage instead. */
+function initOfflinePage() {
+  const retry = document.querySelector("[data-retry]");
+  if (!retry) return;
+  const go = () => (currentPage === "offline.html" ? location.assign("index.html") : location.reload());
+  retry.addEventListener("click", go);
+  window.addEventListener("online", go);
 }
 
 /* Site search: the header's search buttons open a panel that searches the text of
@@ -1539,7 +1797,9 @@ function initForms() {
 }
 
 document.documentElement.classList.remove("no-js");
+initServiceWorker();
 renderHeader();
+renderAppNav();
 renderFooter();
 fillStateSelects();
 initCityLists();
@@ -1547,6 +1807,9 @@ initCityLists();
 loadIncludes().then(() => {
   fillSiteData();
   initHeader();
+  initInstallApp();
+  initOfflinePage();
+  initAlerts();
   initSearch();
   initHero();
   initFloatGallery();

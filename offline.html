@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You’re Offline – Mercy Seat Chapel</title>
+  <meta name="description" content="No internet connection right now.">
+  <!-- Shown by the app's service worker (sw.js) when there is no internet and the page isn't saved on the device.
+       Not a public page: kept out of search engines, the sitemap and the menu. -->
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- Browser-tab icon: blue on light themes, white on dark themes (favicon.svg switches automatically) -->
+  <link rel="icon" href="assets/images/msc-favicon.png" type="image/png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/images/logo-ms-mark.png" type="image/png" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <!-- Installable app (PWA): name, icons and colours live in manifest.webmanifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1B3068">
+  <meta name="apple-mobile-web-app-title" content="MSC">
+</head>
+<body>
+  <div data-site-header></div>
+
+  <main id="main">
+    <section class="lost lost--offline">
+      <div class="container">
+        <div class="lost__text">
+          <span class="offline-badge" aria-hidden="true"><i data-lucide="wifi-off"></i></span>
+          <span class="eyebrow">You’re offline</span>
+          <h1>No internet connection right now</h1>
+          <p class="lead">Check your Wi-Fi or mobile data, then try again. Pages you’ve opened before still work while you’re offline.</p>
+          <blockquote class="scripture">Be still, and know that I am God.<cite>Psalm 46:10</cite></blockquote>
+          <div class="btn-row">
+            <button class="btn btn--primary" type="button" data-retry><i data-lucide="rotate-cw"></i> Try again</button>
+            <a class="btn btn--outline" href="index.html">Go to Home</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

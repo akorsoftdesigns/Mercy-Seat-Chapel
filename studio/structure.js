@@ -20,6 +20,7 @@ export const structure = (S) => S.list().title("Content").items([
   S.listItem().title("Site Settings").icon(CogIcon).child(S.document().schemaType("siteSettings").documentId("siteSettings")),
   S.divider(),
   list(S, "announcement", "Announcements", BellIcon),
+  list(S, "phoneAlert", "Phone alerts", BellIcon),
   S.listItem().title("Events & Programs").icon(CalendarIcon).child(
     S.list().title("Events & Programs").items([
       list(S, "event", "Special events", CalendarIcon, "_type == 'event' && kind == 'oneoff' && archived != true"),
