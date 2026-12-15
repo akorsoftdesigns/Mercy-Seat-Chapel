@@ -209,8 +209,8 @@ function renderHeader() {
         <p><b>2.</b> Scroll down the list and tap <b>Add to Home Screen</b>.</p>
       </li>
       <li>
-        <div class="install-pic install-pic--add" aria-hidden="true"><img src="assets/images/app/icon-192.png" alt="" width="40" height="40"><span>MSC</span><b class="is-hit">Add</b></div>
-        <p><b>3.</b> Tap <b>Add</b> at the top right. The MSC icon appears on your Home Screen: open the app from there.</p>
+        <div class="install-pic install-pic--add" aria-hidden="true"><img src="assets/images/apple-touch-icon.png" alt="" width="40" height="40"><span>Mercy Seat</span><b class="is-hit">Add</b></div>
+        <p><b>3.</b> Tap <b>Add</b> at the top right. The Mercy Seat icon appears on your Home Screen: open the app from there.</p>
       </li>
     </ol>
     <button class="btn btn--secondary install-sheet__close" type="button">Got it</button>
