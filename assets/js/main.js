@@ -261,7 +261,21 @@ function renderAppNav() {
     const open = b.parentElement.classList.toggle("is-open");
     b.setAttribute("aria-expanded", String(open));
   }));
-  document.querySelector("[data-app-menu]").addEventListener("click", () => document.querySelector(".nav-toggle")?.click());
+  // Menu in the bottom bar opens the phone menu, and tapping it again closes it
+  const appMenu = document.querySelector("[data-app-menu]");
+  const menuPanel = () => document.getElementById("mobile-menu");
+  appMenu.setAttribute("aria-expanded", "false");
+  appMenu.addEventListener("click", () => {
+    const open = menuPanel()?.classList.contains("is-open");
+    document.querySelector(open ? ".mobile-close" : ".nav-toggle")?.click();
+  });
+  // Keep the button's open state right however the menu is closed (X, a link, Escape)
+  // and only one item is lit at a time: while the menu is open, Menu (not the current page)
+  if (menuPanel()) new MutationObserver(() => {
+    const open = menuPanel().classList.contains("is-open");
+    appMenu.setAttribute("aria-expanded", String(open));
+    appMenu.closest(".app-bar")?.classList.toggle("is-menu-open", open);
+  }).observe(menuPanel(), { attributes: true, attributeFilter: ["class"] });
 }
 
 // Search button in the header's centre menu (wide screens); smaller screens use the Search item in the mobile menu
@@ -462,6 +476,16 @@ function initInstallApp() {
     sheet.querySelector(".install-sheet__close").addEventListener("click", () => sheet.close());
     sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
   }
+}
+
+/* Installed app only: the strip with the phone's time and battery is black instead of church blue
+   (Android), and on iPhone the page shows through it under a dark see-through layer (html.in-app,
+   "App top strip" in style.css). The website in a browser keeps its blue. */
+const APP_STATUS_BAR = "#000000";
+function initAppChrome() {
+  if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) return;
+  document.documentElement.classList.add("in-app");
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = APP_STATUS_BAR; });
 }
 
 /* The app's background helper (sw.js): faster loading and a "You're offline" page instead of a browser error.
@@ -1797,6 +1821,7 @@ function initForms() {
 }
 
 document.documentElement.classList.remove("no-js");
+initAppChrome();
 initServiceWorker();
 renderHeader();
 renderAppNav();
