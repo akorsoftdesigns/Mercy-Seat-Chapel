@@ -937,6 +937,48 @@
    "title": "Bible Study"
   },
   {
+   "_createdAt": "2026-12-15T23:36:19Z",
+   "_id": "event-christmas-service-2026",
+   "_type": "event",
+   "_updatedAt": "2026-12-15T23:36:19Z",
+   "archived": false,
+   "attendance": "both",
+   "buttons": [
+    {
+     "_key": "k0live",
+     "_type": "button",
+     "icon": "",
+     "label": "Live on YouTube",
+     "link": {
+      "newTab": false,
+      "page": "live.html"
+     },
+     "style": "live"
+    }
+   ],
+   "category": "Service",
+   "eyebrow": "Special service",
+   "featured": true,
+   "image": {
+    "_type": "image",
+    "alt": "Christmas Service flyer: Fear Not: Emmanuel, God Is With Us, Sunday December 20th at 10 AM, 17604 Washington Grove Ln., MD 20877, live stream on YouTube @Mercyseatchapel",
+    "asset": {
+     "_ref": "image-def8fcf19d972c538888ef197936c8ce5b138b75-1084x1224-jpg",
+     "_type": "reference"
+    }
+   },
+   "kind": "oneoff",
+   "listed": true,
+   "location": "Mercy Seat Chapel, 17604 Washington Grove Lane, Gaithersburg, MD 20877",
+   "startDate": "2026-12-20",
+   "summary": "Celebrate Christmas with us at Mercy Seat Chapel, or join the service live on YouTube.",
+   "theme": "Fear Not: Emmanuel, God Is With Us",
+   "timeLines": [
+    "10:00 AM"
+   ],
+   "title": "Christmas Service"
+  },
+  {
    "_createdAt": "2026-11-07T23:57:39Z",
    "_id": "event-daniel-fast-2026",
    "_type": "event",
