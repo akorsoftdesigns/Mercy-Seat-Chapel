@@ -12,7 +12,7 @@
    Updating: content changes need nothing here. Change VERSION only when this
    file's rules change; open apps then switch to the new version by themselves.
    ========================================================================== */
-const VERSION = "msc-2026-12-15c";
+const VERSION = "msc-2026-12-16a";
 const CORE = `${VERSION}-core`;       // the offline page and what it needs (never trimmed)
 const CACHE = `${VERSION}-site`;      // pages, styles, scripts, data
 const MEDIA = `${VERSION}-media`;     // pictures and fonts
@@ -85,7 +85,7 @@ async function freshFirst(req, waitMs) {
   // Addresses with ?… are not saved (they could carry something typed into a form); data files are fine
   const keep = !url.search || url.pathname.endsWith(".json");
   const key = url.origin + url.pathname;  // one saved copy per file (data files are asked for with ?t=… to skip old copies)
-  const network = fetch(req).then((res) => {
+  const network = fetchFresh(req).then((res) => {
     if (keep && res.ok && res.type === "basic") cache.put(key, res.clone()).then(() => trim(CACHE, MAX_PAGES + 40)); // pages + their styles/scripts/data
     return res;
   });
@@ -94,6 +94,14 @@ async function freshFirst(req, waitMs) {
   if (!saved) return network;
   // Slow connection: use the saved copy after waitMs (the fresh copy is still saved for next time)
   return Promise.race([network.catch(() => saved), new Promise((r) => setTimeout(() => r(saved), waitMs))]);
+}
+
+// Ask the server every time instead of taking the browser's own short-term copy (GitHub lets browsers reuse
+// files for 10 minutes, so a fresh update could show late or half-updated). Unchanged files cost only a tiny check.
+async function fetchFresh(req) {
+  if (req.mode !== "navigate") return fetch(req, { cache: "no-cache" });
+  const res = await fetch(req.url, { cache: "no-cache", credentials: "same-origin" });
+  return res.redirected ? fetch(req) : res; // an address that redirects: let the browser handle it as before
 }
 
 async function savedFirst(req, name) {
