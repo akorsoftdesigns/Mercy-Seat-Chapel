@@ -2083,7 +2083,20 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-close svg { width: 22px; height: 22px; }
 .ah-close:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 .app-dark .ah-close { color: var(--c-white); }
-.ah-bar h1 { margin: 0; font: 700 20px/1.3 var(--f-heading); color: var(--c-primary); }
+.ah-bar__title { margin: 0; font: 700 20px/1.3 var(--f-heading); letter-spacing: 0; color: var(--c-primary); }
+/* More: a panel that slides up over the page (app-home.js openMore) and back down when closed.
+   Soft grey behind its white sections, a small grab handle at the top (swipe down to close). */
+.ah-sheet { position: fixed; inset: 0; z-index: 300; overflow-y: auto; overscroll-behavior: contain; background: #F1F4F9; transform: translateY(100%); transition: transform .38s cubic-bezier(.32, .72, 0, 1); will-change: transform; }
+.ah-sheet.is-open { transform: none; }
+.ah-sheet.is-still, .ah-sheet.is-dragging { transition: none; }
+.ah-sheet .ah-bar { background: rgba(241, 244, 249, .94); }
+.ah-sheet .ah-rows { border-color: #E4E9F1; box-shadow: 0 1px 2px rgba(16, 28, 51, .04); }
+.ah-sheet__grab { position: absolute; top: calc(6px + var(--safe-top, 0px)); left: 50%; z-index: 6; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgba(16, 28, 51, .18); }
+.ah-sheet .ah-bar--close { padding-top: calc(18px + var(--safe-top, 0px)); }
+.ah-sheet .ah-close { background: var(--c-white); box-shadow: 0 1px 3px rgba(16, 28, 51, .12); }
+.app-dark .ah-sheet .ah-close { background: var(--c-soft); box-shadow: none; }
+.ah-sheet-open body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .ah-sheet { transition: none; } }
 .ah--list .ah-body { padding: 0 20px; }
 .ah-group { margin-top: 40px; }
 .ah-group h2 { margin: 0 0 16px; font: 800 26px/1.2 var(--f-heading); letter-spacing: -.4px; color: var(--c-primary); }
@@ -2210,7 +2223,11 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .app-dark .app-bar { background: #0F1B3F; }
 .app-dark :is(.app-title, .ah-bar) { background: rgba(14, 20, 36, .94); }
 .app-dark .app-title { border-bottom-color: var(--c-border); }
-.app-dark :is(.app-title__name, .app-title__back, .ah-bar h1, .ah-group h2) { color: var(--c-white); }
+.app-dark :is(.app-title__name, .app-title__back, .ah-bar__title, .ah-group h2) { color: var(--c-white); }
+.app-dark .ah-sheet { background: var(--c-bg); }
+.app-dark .ah-sheet .ah-bar { background: rgba(14, 20, 36, .94); }
+.app-dark .ah-sheet .ah-rows { border-color: var(--c-border); box-shadow: none; }
+.app-dark .ah-sheet__grab { background: rgba(255, 255, 255, .25); }
 .app-dark .app-title__back:active { background: var(--c-soft); }
 .ah-logo--dark, .app-dark .ah-logo--light { display: none; }
 .app-dark .ah-logo--dark { display: block; }

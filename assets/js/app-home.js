@@ -28,9 +28,10 @@ const TILES = [
   { label: "Bible Study", sub: "Grow deeper in the Word", href: "events.html", icon: "book-open", match: /bible study/i }
 ];
 
-/* Screens of this page: index.html = Home, index.html#connect = Connect, index.html#more = More
-   (the bottom bar's Connect and More buttons). Any other address shows Home. */
-const SCREENS = { "#connect": renderConnect, "#more": renderMore };
+/* Screens of this page: index.html = Home, index.html#connect = Connect (opened from More).
+   More is not a screen: it is a panel that slides up over whatever page is open (openMore below);
+   index.html#more opens Home with that panel. Any other address shows Home. */
+const SCREENS = { "#connect": renderConnect };
 let SITE, theme, photos = [];
 
 export function renderAppHome(opts) {
@@ -40,6 +41,8 @@ export function renderAppHome(opts) {
   // Photos from the website's homepage hero (managed in the dashboard), read before it is replaced
   photos = [...document.querySelectorAll(".hero__slide")].map((s) => (s.style.backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1]).filter(Boolean);
   const show = () => {
+    if (location.hash === "#more") { history.replaceState(null, "", "index.html"); openMore({}); }
+    else if (sheet && !history.state?.ahSheet) closeMore(true); // a link inside More opened another screen of this page
     const main = document.getElementById("main");
     (SCREENS[location.hash] || renderHome)(main);
     window.scrollTo(0, 0);
@@ -47,10 +50,86 @@ export function renderAppHome(opts) {
     opts.onScreen?.(location.hash in SCREENS ? location.hash : "");
   };
   addEventListener("hashchange", show);
-  // Back arrow (Connect) and X (More); Escape closes them too
+  // Back arrow (Connect); Escape works too
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-ah-leave]"); if (b) leave(b.dataset.ahLeave); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && location.hash in SCREENS) document.querySelector("[data-ah-leave]")?.click(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet && location.hash in SCREENS) document.querySelector("[data-ah-leave]")?.click(); });
   show();
+}
+
+/* ---------- More: a panel that slides up over the current page ----------
+   Opened by the bottom bar's More button on any page (main.js). It closes by sliding back down,
+   with its X, a swipe down from the top, Escape or the phone's back button, and shows the
+   same page again. It has its own step in the browser history, so the back button closes it and,
+   after following a link inside it, going back opens it again. */
+let sheet = null, sheetFrom = null;
+export function openMore(opts = {}, { push = true, animate = true } = {}) {
+  if (opts.SITE) SITE = opts.SITE;
+  if (opts.theme) theme = opts.theme;
+  if (sheet) return;
+  sheetFrom = document.activeElement;
+  sheet = document.createElement("div");
+  sheet.className = "ah-sheet";
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  sheet.setAttribute("aria-label", "More");
+  sheet.innerHTML = `<span class="ah-sheet__grab" aria-hidden="true"></span>` + screen("More", moreBody(), { close: true });
+  document.body.appendChild(sheet);
+  document.documentElement.classList.add("ah-sheet-open");
+  drawIcons();
+  bindMore(sheet);
+  bindSwipe(sheet);
+  if (push) history.pushState({ ahSheet: "more" }, "");
+  if (animate) { sheet.getBoundingClientRect(); sheet.classList.add("is-open"); } // start below the screen, then slide up
+  else sheet.classList.add("is-open", "is-still");
+  sheet.querySelector(".ah-close")?.focus({ preventScroll: true });
+}
+// X, swipe, Escape: go back one step (the back button does the same); closeMore runs on that step
+const askCloseMore = () => (history.state?.ahSheet ? history.back() : closeMore());
+function closeMore(now = false) {
+  if (!sheet) return;
+  const s = sheet;
+  sheet = null;
+  document.documentElement.classList.remove("ah-sheet-open");
+  if (now) s.remove();
+  else {
+    s.classList.remove("is-open", "is-still", "is-dragging");
+    s.style.transform = "";
+    s.addEventListener("transitionend", () => s.remove(), { once: true });
+    setTimeout(() => s.remove(), 600); // in case the slide is skipped (reduced motion)
+  }
+  sheetFrom?.focus?.({ preventScroll: true });
+}
+addEventListener("popstate", () => {
+  if (sheet && !history.state?.ahSheet) closeMore();
+  else if (!sheet && history.state?.ahSheet) openMore({}, { push: false });
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet) askCloseMore(); });
+document.addEventListener("click", (e) => {
+  if (sheet && e.target.closest("[data-ah-sheet-close]")) askCloseMore();
+  else if (e.target.closest("[data-ah-open-more]")) openMore({});
+});
+// Swipe down from the top of the panel to close it; a short pull springs back
+function bindSwipe(el) {
+  let y0 = null, dy = 0, t0 = 0;
+  el.addEventListener("touchstart", (e) => {
+    if (el.scrollTop > 0 || e.touches.length > 1) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || el.scrollTop > 0) { if (dy < 0) y0 = null; el.classList.remove("is-dragging"); el.style.transform = ""; return; }
+    e.preventDefault(); // no page pull-to-refresh while the panel follows the finger
+    el.classList.add("is-dragging");
+    el.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  el.addEventListener("touchend", () => {
+    if (y0 === null) return;
+    y0 = null;
+    el.classList.remove("is-dragging");
+    if (dy > 120 || (dy > 40 && dy / (Date.now() - t0) > 0.5)) askCloseMore();
+    else el.style.transform = "";
+  });
 }
 
 function renderHome(main) {
@@ -63,7 +142,7 @@ function renderHome(main) {
         <div class="ah-icons">
           <button type="button" class="ah-icon" data-ah-theme></button>
           <button type="button" class="ah-icon" data-ah-search aria-label="Search">${icon("search")}</button>
-          <a class="ah-icon ah-icon--menu" href="#more" aria-label="More and settings">${icon("circle-user-round")}</a>
+          <button type="button" class="ah-icon ah-icon--menu" data-ah-open-more aria-label="More and settings">${icon("circle-user-round")}</button>
         </div>
       </div>
       <h1 class="ah-welcome">Welcome</h1>
@@ -119,15 +198,16 @@ const group = (title, rows, eyebrow) => `<section class="ah-group">${eyebrow ? `
 const themeRow = () => `<button type="button" class="ah-row ah-row--switch" role="switch" aria-checked="${theme.dark()}" data-ah-dark>
   <span class="ah-row__icon">${icon(theme.dark() ? "moon" : "sun")}</span>
   <span class="ah-row__text"><b>Dark theme</b><span>${theme.dark() ? "On" : "Off"}</span></span><span class="ah-switch" aria-hidden="true"></span></button>`;
-// Full-screen screens without the bottom bar: nav.back = a back arrow (Connect), nav.close = an X at the top right (More).
-// Both return to where the person came from; opened directly, they go to nav.back or Home.
-const screen = (title, body, nav = {}) => `<div class="ah ah--list"><header class="ah-bar${nav.close ? " ah-bar--close" : ""}">${nav.back ? `<button type="button" class="app-title__back" data-ah-leave="${nav.back}" aria-label="Back">${icon("chevron-left")}</button>` : ""}<h1>${title}</h1>${nav.close ? `<button type="button" class="ah-close" data-ah-leave="" aria-label="Close ${title}">${icon("x")}</button>` : ""}</header><div class="ah-body">${body}</div></div>`;
+// Full-screen screens without the bottom bar: nav.back = a back arrow that returns to where the person came from
+// (Connect; opened directly it goes to nav.back), nav.close = an X at the top right that closes the More panel.
+const screen = (title, body, nav = {}) => `<div class="ah ah--list"><header class="ah-bar${nav.close ? " ah-bar--close" : ""}">${nav.back ? `<button type="button" class="app-title__back" data-ah-leave="${nav.back}" aria-label="Back">${icon("chevron-left")}</button>` : ""}${nav.close ? `<h2 class="ah-bar__title">${title}</h2>` : `<h1 class="ah-bar__title">${title}</h1>`}${nav.close ? `<button type="button" class="ah-close" data-ah-sheet-close aria-label="Close ${title}">${icon("x")}</button>` : ""}</header><div class="ah-body">${body}</div></div>`;
 const leave = (fallback) => (history.length > 1 ? history.back() : (location.hash = fallback));
 
-function renderMore(main) {
-  main.innerHTML = screen("More", [
+// The More panel's content (openMore); links work from any page
+function moreBody() {
+  return [
     group("Take a step", [
-      { icon: "users", title: "Connect", sub: "Ministries, departments and membership", href: "#connect" },
+      { icon: "users", title: "Connect", sub: "Ministries, departments and membership", href: "index.html#connect" },
       { icon: "hand-helping", title: "Prayer request", sub: "We’d be honoured to pray with you", href: "contact.html#prayer" },
       { icon: "heart", title: "Marriage counselling", sub: "Support for couples", href: "marriage-counselling.html" },
       { icon: "map-pin", title: "Plan your visit", sub: "Service times, directions, what to expect", href: "plan-a-visit.html" }
@@ -137,7 +217,7 @@ function renderMore(main) {
       { icon: "users-round", title: "Leadership", sub: "Our pastors and ministers", href: "leadership.html" },
       { icon: "message-square-quote", title: "Testimonies", sub: "What God is doing among us", href: "testimonies.html" },
       { icon: "images", title: "Gallery", sub: "Photos from church life", href: "gallery.html" },
-      { icon: "mail", title: "Contact", sub: "Phone, email and address", href: "#connect" }
+      { icon: "mail", title: "Contact", sub: "Phone, email and address", href: "index.html#connect" }
     ]),
     group("Settings", [
       themeRow(),
@@ -147,8 +227,11 @@ function renderMore(main) {
       { icon: "cookie", title: "Cookie Policy", href: "cookies.html" }
     ]),
     `<p class="ah-foot">${esc(SITE.name)} · RCCG</p>`
-  ].join(""), { close: true });
-  const sw = main.querySelector("[data-ah-dark]");
+  ].join("");
+}
+// More → Settings: the dark theme switch changes in place
+function bindMore(root) {
+  const sw = root.querySelector("[data-ah-dark]");
   sw.addEventListener("click", () => {
     theme.set(!theme.dark());
     const on = theme.dark();

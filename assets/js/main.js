@@ -112,7 +112,7 @@ const APP_BAR = [
   { label: "More", href: "index.html#more", icon: "ellipsis" }
 ];
 // Screens of the app's Home page that are inner screens (no bottom bar, back arrow): Connect is opened from More
-const APP_HOME_INNER = ["#connect", "#more"];
+const APP_HOME_INNER = ["#connect"];
 // Side menu icons for the NAV items above (same labels); its other links follow NAV
 const APP_SIDE_ICONS = { Home: "house", About: "info", Connect: "users", Sermons: "circle-play", Contact: "mail" };
 
@@ -242,8 +242,7 @@ function renderAppNav() {
   // The app's own Home screen (assets/js/app-home.js) takes the place of the homepage's website content
   if (currentPage === "index.html" && document.querySelector(".hero")) {
     document.documentElement.classList.add("app-home");
-    // Its More screen (index.html#more) lights its own bar item; Connect (#connect, opened from More) is an
-    // inner screen: no bottom bar, a back arrow instead
+    // Connect (#connect, opened from More) is an inner screen: no bottom bar, a back arrow instead
     const onScreen = (hash) => {
       document.documentElement.classList.toggle("has-app-bar", !APP_HOME_INNER.includes(hash));
       document.querySelectorAll('.app-bar a.app-bar__item, .app-side a[href="index.html"]').forEach((a) => {
@@ -257,12 +256,10 @@ function renderAppNav() {
   const cur = (on) => (on ? ' aria-current="page"' : "");
   if (!document.documentElement.classList.contains("app-home")) renderAppTitle();
 
-  // The bottom bar only on its own screens (Home with Connect and More, Watch, Events), with that screen's
-  // item lit (index.html#connect / #more are lit by onScreen above); inner pages have just the back arrow
+  // The bottom bar only on its own screens (Home, Watch, Events, Give), with that screen's item lit;
+  // inner pages have just the back arrow. More is never lit: it is a panel that slides up over the page.
   const onBarScreen = isAppBarScreen() && !(currentPage === "index.html" && APP_HOME_INNER.includes(location.hash));
-  // On the Home page the screen in the address (#more, else Home) is lit from the start, so only one item ever lights
-  const homeScreen = APP_BAR.some((b) => b.href === "index.html" + location.hash) ? "index.html" + location.hash : "index.html";
-  const barLit = (href) => (currentPage === "index.html" ? href === homeScreen : !href.includes("#") && isCurrent(href));
+  const barLit = (href) => !href.includes("#") && isCurrent(href);
   if (onBarScreen) document.documentElement.classList.add("has-app-bar");
   const bar = APP_BAR.map((b) => b.menu
     ? `<button type="button" class="app-bar__item" data-app-menu aria-controls="mobile-menu"><i data-lucide="${b.icon}"></i><span>${b.label}</span></button>`
@@ -299,6 +296,12 @@ function renderAppNav() {
     const open = b.parentElement.classList.toggle("is-open");
     b.setAttribute("aria-expanded", String(open));
   }));
+  // More in the bottom bar slides the More panel up over this page (assets/js/app-home.js, openMore).
+  // After following a link inside it, going back to this page opens it again.
+  const openMorePanel = (opts) => import("./app-home.js").then((m) => m.openMore({ SITE, theme: appTheme }, opts));
+  document.querySelector('.app-bar a[href="index.html#more"]')?.addEventListener("click", (e) => { e.preventDefault(); openMorePanel(); });
+  if (history.state?.ahSheet) openMorePanel({ push: false, animate: false });
+
   // Menu in the bottom bar opens the phone menu, and tapping it again closes it
   const appMenu = document.querySelector("[data-app-menu]");
   const menuPanel = () => document.getElementById("mobile-menu");
