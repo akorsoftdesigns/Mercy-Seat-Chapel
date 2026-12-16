@@ -131,7 +131,7 @@ document.addEventListener("click", (e) => {
    - the church's phone alerts from the last 30 days, newest first (assets/data/notifications.json,
      written by the website build from the dashboard's "Phone alert" items; nothing is typed in here)
    - a link to this phone's alert settings (alerts.html)
-   The bell shows a dot while there is something newer than what this phone last opened. */
+   The bell shows a coral badge with the number of things newer than what this phone last opened. */
 const NOTES_SEEN = "msc-app-notes-seen";
 const NOTE_ICONS = { events: "calendar-days", messages: "message-circle", live: "radio" };
 async function loadNotes() {
@@ -156,7 +156,7 @@ async function fillNotes(root) {
     const live = list.find((n) => n.now);
     if (live) localStorage.setItem(NOTES_SEEN + "-live", live.id);
   } catch (e) { /* not remembered */ }
-  document.querySelectorAll("[data-ah-open-notes]").forEach((b) => b.classList.remove("has-new"));
+  document.querySelectorAll("[data-ah-open-notes]").forEach((b) => { b.classList.remove("has-new"); b.querySelector(".ah-badge")?.remove(); b.setAttribute("aria-label", "Notifications"); });
   const item = (n) => `<a class="ah-row ah-note${!n.now && n.date > seen && seen ? " is-new" : ""}" href="${esc(n.href)}">
     <span class="ah-row__icon">${icon(NOTE_ICONS[n.kind] || "bell")}</span>
     <span class="ah-row__text"><b>${esc(n.title)}</b><span>${esc(n.message)}</span><small>${n.now ? "Live" : esc(noteDate(n.date))}</small></span>${icon("chevron-right")}</a>`;
@@ -171,7 +171,12 @@ async function markBell(btn) {
   const list = await loadNotes();
   let seen = "", seenLive = "";
   try { seen = localStorage.getItem(NOTES_SEEN) || ""; seenLive = localStorage.getItem(NOTES_SEEN + "-live") || ""; } catch (e) { /* no dot memory */ }
-  if (list.some((n) => (n.now ? n.id !== seenLive : n.date > seen))) btn?.classList.add("has-new");
+  const count = list.filter((n) => (n.now ? n.id !== seenLive : n.date > seen)).length;
+  if (!btn || !count) return;
+  // Coral badge with the number of new notifications (9+ above nine); cleared when Notifications opens (fillNotes)
+  btn.classList.add("has-new");
+  btn.insertAdjacentHTML("beforeend", `<span class="ah-badge" aria-hidden="true">${count > 9 ? "9+" : count}</span>`);
+  btn.setAttribute("aria-label", `Notifications, ${count} new`);
 }
 // Swipe the panel back where it came from to close it (dir 1 = down for More, -1 = up for
 // Notifications), once its list is scrolled to that end; a short pull springs back

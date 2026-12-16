@@ -2031,8 +2031,8 @@ html.has-app-nav.app-home:not(.app-dark) { background: var(--c-white); }
 .ah-icon:active { opacity: .6; }
 /* Notifications bell: a coral dot while there is something new */
 .ah-icon--bell { position: relative; }
-.ah-icon--bell.has-new::after { content: ""; position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border: 2px solid var(--c-white); border-radius: 50%; background: var(--c-secondary); }
-.app-dark .ah-icon--bell.has-new::after { border-color: var(--c-bg); }
+.ah-badge { position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--c-white); border-radius: 10px; background: var(--c-secondary); color: var(--c-white); font: 700 11px/16px var(--f-body); text-align: center; }
+.app-dark .ah-badge { border-color: var(--c-bg); }
 /* Notifications list (in the sliding panel) */
 .ah-note .ah-row__text small { font-size: 12px; line-height: 1.3; color: var(--c-muted); }
 .ah-note .ah-row__icon { position: relative; }
@@ -2093,7 +2093,7 @@ html.has-app-nav.app-home:not(.app-dark) { background: var(--c-white); }
 .ah-sermon__body { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 16px; }
 .ah-list { display: grid; gap: 14px; }
 .ah-event { align-items: center; gap: 14px; padding: 16px; }
-.ah-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 86px; flex-shrink: 0; padding: 10px 0; /* same width on every row, so the lines beside them line up */ border-radius: 12px; background: #FFF4F5; }
+.ah-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 86px; flex-shrink: 0; padding: 10px 0; /* same width on every row, so the lines beside them line up */ border-radius: 12px; background: #FFEEF0; /* same pink as the four cards above (.ah-tile) */ }
 .ah-date span { font-weight: 500; font-size: 12px; letter-spacing: .6px; color: var(--c-text); }
 .ah-date b { font: 800 16px/1.3 var(--f-heading); white-space: nowrap; color: var(--c-dark); }
 .ah-event__body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; padding-left: 14px; border-left: 2px solid var(--c-secondary); }
@@ -2335,7 +2335,8 @@ html.theme-wipe::view-transition-new(root) {
 .ah-seg { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--c-bg); }
 .ah-seg button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; padding: 8px 4px; border: 0; border-radius: 9px; background: none; font: 600 13px/1.2 var(--f-body); color: var(--c-muted); cursor: pointer; }
 .ah-seg button svg { width: 20px; height: 20px; }
-.ah-seg button[aria-checked="true"] { background: var(--c-white); color: var(--c-primary); box-shadow: 0 1px 4px rgba(16, 28, 51, .15); }
+.ah-seg button[aria-checked="true"] { background: var(--c-white); color: var(--c-primary); box-shadow: 0 1px 4px rgba(16, 28, 51, .18); }
+html:not(.app-dark) .ah-seg { background: #F1F4F9; } /* the same grey as the More panel behind the sections */
 .ah-seg button:focus-visible { outline: 2px solid var(--c-secondary); outline-offset: 1px; }
 .app-dark .ah-seg { background: rgba(255, 255, 255, .06); }
 .app-dark .ah-seg button[aria-checked="true"] { background: var(--c-secondary); color: var(--c-white); box-shadow: none; }
