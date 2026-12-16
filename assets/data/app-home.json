@@ -1,14 +1,6 @@
 {
  "gatherings": [
   {
-   "id": "event-bible-study",
-   "title": "Bible Study",
-   "date": "2026-12-15",
-   "time": "7:30 PM",
-   "where": "",
-   "href": "live.html"
-  },
-  {
    "id": "event-strength-in-prayer",
    "title": "Midweek Prayer",
    "date": "2026-12-16",
