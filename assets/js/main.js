@@ -577,6 +577,18 @@ function initHeader() {
    iPhone/iPad (no install button there) → the "Add to Home Screen" steps (#install-ios).
    Hidden while running as the installed app and once it has been installed. */
 let installPrompt = null; // the browser's install prompt, saved until the button is tapped (it can arrive before the page is set up)
+/* Is the app already on this phone? Chrome on Android can tell (related_applications in manifest.webmanifest
+   lists our own app); other browsers and iPhones can't, so this answers false there. */
+const appAlreadyInstalled = (async () => {
+  try { return !!(await navigator.getInstalledRelatedApps?.())?.length; } catch (e) { return false; }
+})();
+/* "Open the app" from a browser: Android hands the link to the installed app (it opens it for our own
+   addresses); where it can't, the page simply opens in the browser. Other phones: the Home page. */
+function openAppHref() {
+  const url = new URL("index.html", location.href);
+  if (!/Android/.test(navigator.userAgent)) return url.href;
+  return `intent://${url.host}${url.pathname}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+}
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; document.dispatchEvent(new Event("msc:installable")); });
 function initInstallApp() {
   const spots = [...document.querySelectorAll("[data-install-app]")];
@@ -585,6 +597,7 @@ function initInstallApp() {
   const show = (on) => spots.forEach((s) => { s.hidden = !on; });
   const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (installed) return show(false);
+  appAlreadyInstalled.then((yes) => { if (yes) { installPrompt = null; show(false); } }); // already on this phone: no second copy
   const ua = navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (installPrompt) show(true);
@@ -751,11 +764,15 @@ function initInstallPage() {
     if (/FBAN|FBAV|Instagram|Line\/|GSA\//.test(ua)) box.querySelector("[data-ios-inapp]").hidden = false;
     return showState("ios");
   }
-  const ready = () => showState("prompt");
+  page.querySelectorAll("[data-install-open]").forEach((a) => { a.href = openAppHref(); });
+  let haveApp = false;
+  const ready = () => { if (!haveApp) showState("prompt"); };
   if (installPrompt) ready();
   document.addEventListener("msc:installable", ready);
-  window.addEventListener("appinstalled", () => showState("done"));
-  setTimeout(() => { if (!installPrompt && !page.querySelector('[data-install-state="done"]:not([hidden])')) showState("other"); }, 4000);
+  window.addEventListener("appinstalled", () => { haveApp = true; showState("done"); });
+  // Already on this phone (Chrome on Android can tell): offer to open it instead of a second install
+  appAlreadyInstalled.then((yes) => { if (yes && !haveApp) { haveApp = true; installPrompt = null; showState("installed"); } });
+  setTimeout(() => { if (!installPrompt && !haveApp) showState("other"); }, 4000);
   page.querySelector("[data-install-go]").addEventListener("click", async () => {
     const p = installPrompt;
     if (!p) return showState("other");

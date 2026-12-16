@@ -50,10 +50,18 @@
       <div data-install-state="ios" hidden>
         <h2 class="get-app__h2">Add it to your Home Screen</h2>
         <div class="get-app__steps" data-install-ios-steps></div>
+        <p class="notice get-app__once"><i data-lucide="info"></i><span><strong>Already added it?</strong> Don’t add it again, or you’ll get two icons. Just open <strong>Mercy Seat</strong> from your Home Screen.</span></p>
+      </div>
+
+      <div data-install-state="installed" hidden>
+        <p class="notice"><i data-lucide="circle-check"></i><span><strong>Mercy Seat is already on this phone.</strong> No need to install it again.</span></p>
+        <a class="btn btn--secondary get-app__btn" href="index.html" data-install-open><i data-lucide="external-link"></i> Open the app</a>
+        <p class="get-app__small">Or tap the Mercy Seat icon on your home screen.</p>
       </div>
 
       <div data-install-state="done" hidden>
-        <p class="notice"><i data-lucide="circle-check"></i><span><strong>Installed.</strong> Open <strong>Mercy Seat</strong> from your home screen.</span></p>
+        <p class="notice"><i data-lucide="circle-check"></i><span><strong>Installed.</strong> Mercy Seat is being added to your home screen. Please don’t install it again.</span></p>
+        <a class="btn btn--secondary get-app__btn" href="index.html" data-install-open><i data-lucide="external-link"></i> Open the app</a>
       </div>
 
       <div data-install-state="other" hidden>
