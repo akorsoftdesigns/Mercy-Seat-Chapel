@@ -232,6 +232,7 @@ const appTheme = {
   set(dark) {
     document.documentElement.classList.toggle("app-dark", dark);
     try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
+    setAppStatusBar(); // the phone's top strip follows the theme straight away
   }
 };
 function renderAppNav() {
@@ -539,14 +540,21 @@ function initInstallApp() {
   }
 }
 
-/* Installed app only: the strip with the phone's time and battery is black instead of church blue
-   (Android), and on iPhone the page shows through it under a dark see-through layer (html.in-app,
+/* Installed app only: the strip with the phone's time and battery matches the app's theme on Android
+   (white in light theme, the dark page colour in dark theme; Android then picks dark or light icons),
+   and on iPhone the page shows through it under a dark see-through layer (html.in-app,
    "App top strip" in style.css). The website in a browser keeps its blue. */
-const APP_STATUS_BAR = "#000000";
+const APP_STATUS_BAR = { light: "#FFFFFF", dark: "#0E1424" };
+function setAppStatusBar() {
+  if (!document.documentElement.classList.contains("in-app")) return;
+  let dark = document.documentElement.classList.contains("app-dark");
+  try { dark = dark || localStorage.getItem(APP_THEME_KEY) === "dark"; } catch (e) { /* light */ }
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = APP_STATUS_BAR[dark ? "dark" : "light"]; });
+}
 function initAppChrome() {
   if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) return;
   document.documentElement.classList.add("in-app");
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = APP_STATUS_BAR; });
+  setAppStatusBar();
 }
 
 /* The app's background helper (sw.js): faster loading and a "You're offline" page instead of a browser error.
@@ -575,7 +583,6 @@ function initAlerts() {
   const supported = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window && window.isSecureContext;
   const device = /iPad/.test(ua) || (isIOS && !/iPhone|iPod/.test(ua)) || (/Android/.test(ua) && !/Mobi/.test(ua)) ? "This tablet" : /Mobi|Android|iPhone|iPod/.test(ua) ? "This phone" : "This computer";
   card.querySelector("[data-alerts-device]").textContent = device;
-  card.querySelector("[data-alerts-test]").hidden = live;
   const saved = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } };
   const save = (topics) => localStorage.setItem(STORE, JSON.stringify({ topics }));
   const send = (body) => live ? fetch(SITE.alertsUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); }) : Promise.resolve();

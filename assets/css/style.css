@@ -1953,7 +1953,8 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .app-side__sub a[aria-current="page"] { color: var(--c-secondary-light); font-weight: 700; }
 
 /* ---------- App top strip (installed app only: html.in-app, initAppChrome in main.js) ----------
-   Android: the strip with the time and battery is black (APP_STATUS_BAR). iPhone: the page runs
+   Android: the strip with the time and battery is white in light theme and dark in dark theme (APP_STATUS_BAR,
+   set on the page); the manifest's theme_color (official blue) is what Chrome may use for the gesture bar at the bottom. iPhone: the page runs
    under it ("black-translucent" meta on every page), so the floating menu moves down by the strip's
    height and a dark see-through layer keeps the time and battery readable. --safe-top is 0 elsewhere. */
 .in-app { --safe-top: env(safe-area-inset-top, 0px); }
