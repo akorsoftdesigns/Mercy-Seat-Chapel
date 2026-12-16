@@ -61,10 +61,11 @@ export function renderAppHome(opts) {
    with its X, a swipe down from the top, Escape or the phone's back button, and shows the
    same page again. It has its own step in the browser history, so the back button closes it and,
    after following a link inside it, going back opens it again. */
-/* The same sliding panel also shows Notifications (the bell on Home). */
+/* The same kind of panel also shows Notifications (the bell on Home); it drops down from the top,
+   where the bell is, and closes by sliding back up (from: "top"). */
 const PANELS = {
   more: { title: "More", body: () => moreBody(), bind: (el) => bindMore(el) },
-  notes: { title: "Notifications", body: () => `<div data-ah-notes><p class="ah-empty">Loading…</p></div>`, bind: (el) => fillNotes(el) }
+  notes: { title: "Notifications", from: "top", body: () => `<div data-ah-notes><p class="ah-empty">Loading…</p></div>`, bind: (el) => fillNotes(el) }
 };
 let sheet = null, sheetFrom = null;
 export function openMore(opts = {}, { push = true, animate = true, kind = "more" } = {}) {
@@ -74,19 +75,26 @@ export function openMore(opts = {}, { push = true, animate = true, kind = "more"
   const panel = PANELS[kind] || PANELS.more;
   sheetFrom = document.activeElement;
   sheet = document.createElement("div");
-  sheet.className = "ah-sheet";
+  const top = panel.from === "top";
+  sheet.className = "ah-sheet" + (top ? " ah-sheet--top" : "");
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   sheet.setAttribute("aria-label", panel.title);
-  sheet.innerHTML = `<span class="ah-sheet__grab" aria-hidden="true"></span>` + screen(panel.title, panel.body(), { close: true });
-  document.body.appendChild(sheet);
+  const grab = `<span class="ah-sheet__grab" aria-hidden="true"></span>`; // at the edge it is swiped from
+  sheet.innerHTML = top ? screen(panel.title, panel.body(), { close: true }) + grab : grab + screen(panel.title, panel.body(), { close: true });
+  // Dimmed page behind the panel; tapping it closes the panel
+  const backdrop = document.createElement("div");
+  backdrop.className = "ah-sheet-backdrop";
+  backdrop.setAttribute("data-ah-sheet-close", "");
+  sheet.backdrop = backdrop;
+  document.body.append(backdrop, sheet);
   document.documentElement.classList.add("ah-sheet-open");
   drawIcons();
   panel.bind(sheet);
-  bindSwipe(sheet);
+  bindSwipe(sheet, top ? -1 : 1);
   if (push) history.pushState({ ahSheet: kind }, "");
-  if (animate) { sheet.getBoundingClientRect(); sheet.classList.add("is-open"); } // start below the screen, then slide up
-  else sheet.classList.add("is-open", "is-still");
+  if (animate) { sheet.getBoundingClientRect(); sheet.classList.add("is-open"); backdrop.classList.add("is-open"); } // start below the screen, then slide up
+  else { sheet.classList.add("is-open", "is-still"); backdrop.classList.add("is-open"); }
   sheet.querySelector(".ah-close")?.focus({ preventScroll: true });
 }
 // X, swipe, Escape: go back one step (the back button does the same); closeMore runs on that step
@@ -96,12 +104,14 @@ function closeMore(now = false) {
   const s = sheet;
   sheet = null;
   document.documentElement.classList.remove("ah-sheet-open");
-  if (now) s.remove();
+  const gone = () => { s.remove(); s.backdrop?.remove(); };
+  if (now) gone();
   else {
     s.classList.remove("is-open", "is-still", "is-dragging");
+    s.backdrop?.classList.remove("is-open");
     s.style.transform = "";
-    s.addEventListener("transitionend", () => s.remove(), { once: true });
-    setTimeout(() => s.remove(), 600); // in case the slide is skipped (reduced motion)
+    s.addEventListener("transitionend", gone, { once: true });
+    setTimeout(gone, 600); // in case the slide is skipped (reduced motion)
   }
   sheetFrom?.focus?.({ preventScroll: true });
 }
@@ -163,20 +173,22 @@ async function markBell(btn) {
   try { seen = localStorage.getItem(NOTES_SEEN) || ""; seenLive = localStorage.getItem(NOTES_SEEN + "-live") || ""; } catch (e) { /* no dot memory */ }
   if (list.some((n) => (n.now ? n.id !== seenLive : n.date > seen))) btn?.classList.add("has-new");
 }
-// Swipe down from the top of the panel to close it; a short pull springs back
-function bindSwipe(el) {
+// Swipe the panel back where it came from to close it (dir 1 = down for More, -1 = up for
+// Notifications), once its list is scrolled to that end; a short pull springs back
+function bindSwipe(el, dir = 1) {
   let y0 = null, dy = 0, t0 = 0;
+  const atEdge = () => (dir > 0 ? el.scrollTop <= 0 : el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
   el.addEventListener("touchstart", (e) => {
-    if (el.scrollTop > 0 || e.touches.length > 1) return;
+    if (!atEdge() || e.touches.length > 1) return;
     y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
   }, { passive: true });
   el.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
-    dy = e.touches[0].clientY - y0;
-    if (dy <= 0 || el.scrollTop > 0) { if (dy < 0) y0 = null; el.classList.remove("is-dragging"); el.style.transform = ""; return; }
+    dy = (e.touches[0].clientY - y0) * dir; // distance in the closing direction
+    if (dy <= 0 || !atEdge()) { if (dy < 0) y0 = null; el.classList.remove("is-dragging"); el.style.transform = ""; return; }
     e.preventDefault(); // no page pull-to-refresh while the panel follows the finger
     el.classList.add("is-dragging");
-    el.style.transform = `translateY(${dy}px)`;
+    el.style.transform = `translateY(${dy * dir}px)`;
   }, { passive: false });
   el.addEventListener("touchend", () => {
     if (y0 === null) return;
@@ -336,12 +348,30 @@ function renderConnect(main) {
     if (mins.length) put("[data-ah-ministries]", `<span class="ah-eyebrow">Find your place</span><div class="ah-sec ah-sec--in"><h2>Ministries</h2><a href="ministries.html">All${icon("chevron-right")}</a></div>
       <div class="ah-rail">${mins.map((m) => `<a class="ah-card ah-feature ah-feature--sm" href="${esc(m.href)}">
         <span class="ah-feature__img">${m.img ? `<img src="${esc(m.img)}" alt="${esc(m.alt)}" loading="lazy">` : ""}</span>
-        <span class="ah-feature__body"><span class="ah-eyebrow">${esc(m.tag)}</span><span class="ah-card__title">${esc(m.title)}</span><span class="ah-clamp">${esc(m.text)}</span></span></a>`).join("")}</div>`);
-    if (deps.length) put("[data-ah-departments]", `<span class="ah-eyebrow">Serve</span><h2>Departments</h2><div class="ah-rows">${deps.map((d) => row({ icon: "church", title: d.title, sub: d.tag !== d.title ? d.tag : "", href: d.href })).join("")}</div>`);
+        <span class="ah-feature__body"><span class="ah-card__title">${esc(m.title)}</span><span class="ah-oneline">${esc(oneLine(m))}</span></span></a>`).join("")}</div>`);
+    if (deps.length) put("[data-ah-departments]", `<span class="ah-eyebrow">Serve</span><h2>Departments</h2><div class="ah-rows">${deps.map((d) => row({ icon: "church", title: d.title, sub: oneLine(d), href: d.href })).join("")}</div>`);
     if (outs.length) put("[data-ah-outreach]", `<span class="ah-eyebrow">Mercy for many</span><div class="ah-sec ah-sec--in"><h2>Outreach &amp; community</h2><a href="outreach.html">All${icon("chevron-right")}</a></div><div class="ah-rows">${outs.map((o) => row({ icon: "hand-heart", title: o.title, sub: o.tag, href: o.href })).join("")}</div>`);
     drawIcons();
   });
 }
+
+/* Connect: one short line under each ministry and department (app only). Keyed by the item's
+   address on its page (the part after #), so renaming it in the dashboard keeps its line.
+   A new ministry or department without a line here shows its label from the dashboard. */
+const ONE_LINES = {
+  "ministries.html#children": "Children and teenagers",
+  "ministries.html#revive": "Young adults, 18–29",
+  "ministries.html#pillars-of-mercy": "The women’s ministry",
+  "ministries.html#fundamentals": "The men’s ministry",
+  "ministries.html#empowerment": "Education, jobs and business",
+  "departments.html#choir": "Music and worship",
+  "departments.html#evangelism": "Evangelism and soul winning",
+  "departments.html#drama": "God’s Word through acting",
+  "departments.html#multimedia": "Sound, video and photos",
+  "departments.html#information-technology": "The church’s technology",
+  "departments.html#marriage-counselling": "Support for couples"
+};
+const oneLine = (item) => ONE_LINES[item.href] || (item.tag && item.tag !== item.title ? item.tag : "");
 
 const sectionHead = (title, action, href) => `<div class="ah-sec"><h2>${title}</h2>${action ? `<a href="${href}">${action}${icon("chevron-right")}</a>` : ""}</div>`;
 
