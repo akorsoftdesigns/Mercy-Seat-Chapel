@@ -1870,20 +1870,21 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 95;
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     height: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--c-white); border-top: 1px solid var(--c-border);
+    background: var(--c-primary); /* the church's official blue, in light and dark theme */
   }
-  /* White bar as in the mobile app: grey items, the current one coral (icon and label) */
+  /* Blue bar: soft white items; the current one white and bold with a coral icon and a coral line above */
   .app-bar__item {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    border: 0; background: none; color: var(--c-muted); text-decoration: none; cursor: pointer;
+    border: 0; background: none; color: rgba(255, 255, 255, .72); text-decoration: none; cursor: pointer;
     font: 600 11px/1 var(--f-heading); /* no colour fade: only one item is ever lit */
   }
   .app-bar__item svg { width: 22px; height: 22px; }
-  .app-bar__item:hover { color: var(--c-dark); }
-  .app-bar__item[aria-current="page"] { color: var(--c-accent); } /* darker coral: readable small text */
+  .app-bar__item:hover { color: var(--c-white); }
+  .app-bar__item[aria-current="page"] { color: var(--c-white); }
   .app-bar__item[aria-current="page"] svg { color: var(--c-secondary); }
   .app-bar__item[aria-current="page"] span { font-weight: 700; } /* not colour alone */
-  .app-bar__item:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -4px; border-radius: 10px; }
+  .app-bar__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-secondary); }
+  .app-bar__item:focus-visible { outline: 2px solid var(--c-white); outline-offset: -4px; border-radius: 10px; }
   /* Room for the bar under the page; the menu button moves into the bar */
   .has-app-nav body { padding-bottom: env(safe-area-inset-bottom, 0px); } /* inner pages: no bar (back arrow only) */
   .has-app-bar body { padding-bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); }
@@ -1903,6 +1904,7 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
   .app-bar.is-menu-open .app-bar__item[aria-current="page"] svg { color: inherit; }
   .app-bar.is-menu-open .app-bar__item[aria-current="page"]::before { content: none; }
 }
+html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app Home (Connect) */
 @keyframes menuRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 /* While the service is live: red dot on Watch */
 .is-live .app-bar__item[href="live.html"]::after { content: ""; position: absolute; top: 10px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--c-secondary); box-shadow: 0 0 0 3px rgba(255, 72, 94, .25); animation: livePulse 1.4s ease-in-out infinite; }
@@ -2066,6 +2068,7 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
 /* More and Connect screens (index.html#more, #connect): title bar and grouped rows */
 .ah--list { padding-bottom: 40px; }
 .ah-bar { position: sticky; top: 0; z-index: 5; padding: calc(16px + var(--safe-top, 0px)) 20px 14px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ah-bar:has(.app-title__back) { display: flex; align-items: center; gap: 6px; padding-top: calc(8px + var(--safe-top, 0px)); padding-bottom: 8px; }
 .ah-bar h1 { margin: 0; font: 700 20px/1.3 var(--f-heading); color: var(--c-primary); }
 .ah--list .ah-body { padding: 0 20px; }
 .ah-group { margin-top: 28px; }
@@ -2189,10 +2192,8 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
 .app-dark .btn--outline:hover { background: var(--c-white); color: var(--c-primary); }
 .app-dark .field input:focus, .app-dark .field select:focus, .app-dark .field textarea:focus { border-color: var(--c-secondary-light); box-shadow: 0 0 0 3px rgba(255, 158, 172, .2); }
 /* App bars and screens */
-.app-dark .app-bar { background: var(--c-bg); border-top-color: var(--c-border); }
-.app-dark .app-bar__item { color: var(--c-muted); }
-.app-dark .app-bar__item:hover { color: var(--c-white); }
-.app-dark .app-bar__item[aria-current="page"] { color: #FF7A8A; }
+/* The bottom bar: a slightly darker shade of the official blue (#1B3068) in the dark theme */
+.app-dark .app-bar { background: #142550; }
 .app-dark :is(.app-title, .ah-bar) { background: rgba(14, 20, 36, .94); }
 .app-dark .app-title { border-bottom-color: var(--c-border); }
 .app-dark :is(.app-title__name, .app-title__back, .ah-bar h1, .ah-group h2) { color: var(--c-white); }

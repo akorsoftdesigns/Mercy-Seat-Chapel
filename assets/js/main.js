@@ -108,9 +108,11 @@ const APP_BAR = [
   { label: "Home", href: "index.html", icon: "house" },
   { label: "Watch", href: "live.html", icon: "circle-play" },
   { label: "Events", href: "events.html", icon: "calendar-days" },
-  { label: "Connect", href: "index.html#connect", icon: "users" },
+  { label: "Give", href: "give.html", icon: "hand-heart" },
   { label: "More", href: "index.html#more", icon: "ellipsis" }
 ];
+// Screens of the app's Home page that are inner screens (no bottom bar, back arrow): Connect is opened from More
+const APP_HOME_INNER = ["#connect"];
 // Side menu icons for the NAV items above (same labels); its other links follow NAV
 const APP_SIDE_ICONS = { Home: "house", About: "info", Connect: "users", Sermons: "circle-play", Contact: "mail" };
 
@@ -240,10 +242,14 @@ function renderAppNav() {
   // The app's own Home screen (assets/js/app-home.js) takes the place of the homepage's website content
   if (currentPage === "index.html" && document.querySelector(".hero")) {
     document.documentElement.classList.add("app-home");
-    // Its Connect and More screens (index.html#connect, #more) light their own bar item
-    const onScreen = (hash) => document.querySelectorAll('.app-bar a.app-bar__item, .app-side a[href="index.html"]').forEach((a) => {
-      if (a.getAttribute("href") === "index.html" + hash) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    });
+    // Its More screen (index.html#more) lights its own bar item; Connect (#connect, opened from More) is an
+    // inner screen: no bottom bar, a back arrow instead
+    const onScreen = (hash) => {
+      document.documentElement.classList.toggle("has-app-bar", !APP_HOME_INNER.includes(hash));
+      document.querySelectorAll('.app-bar a.app-bar__item, .app-side a[href="index.html"]').forEach((a) => {
+        if (a.getAttribute("href") === "index.html" + hash) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+    };
     appHomeReady = import("./app-home.js").then((m) => m.renderAppHome({ SITE, onScreen, theme: appTheme }))
       .catch((e) => { console.warn("App home unavailable:", e); document.documentElement.classList.remove("app-home"); });
   }
@@ -253,8 +259,8 @@ function renderAppNav() {
 
   // The bottom bar only on its own screens (Home with Connect and More, Watch, Events), with that screen's
   // item lit (index.html#connect / #more are lit by onScreen above); inner pages have just the back arrow
-  const onBarScreen = isAppBarScreen();
-  // On the Home page the screen in the address (#connect, #more, else Home) is lit from the start, so only one item ever lights
+  const onBarScreen = isAppBarScreen() && !(currentPage === "index.html" && APP_HOME_INNER.includes(location.hash));
+  // On the Home page the screen in the address (#more, else Home) is lit from the start, so only one item ever lights
   const homeScreen = APP_BAR.some((b) => b.href === "index.html" + location.hash) ? "index.html" + location.hash : "index.html";
   const barLit = (href) => (currentPage === "index.html" ? href === homeScreen : !href.includes("#") && isCurrent(href));
   if (onBarScreen) document.documentElement.classList.add("has-app-bar");
@@ -273,7 +279,7 @@ function renderAppNav() {
   }).join("");
 
   document.body.insertAdjacentHTML("beforeend", `
-  ${onBarScreen ? `<nav class="app-bar" aria-label="App">${bar}</nav>` : ""}
+  ${isAppBarScreen() ? `<nav class="app-bar" aria-label="App">${bar}</nav>` : ""}
   <aside class="app-side" aria-label="Menu">
     <a class="app-side__brand" href="index.html" aria-label="${SITE.name} home"><img src="${SITE.logo}" alt="${SITE.name}" width="141" height="27"></a>
     <button class="app-side__search nav-search" type="button" aria-controls="site-search" aria-expanded="false"><i data-lucide="search"></i>Search</button>

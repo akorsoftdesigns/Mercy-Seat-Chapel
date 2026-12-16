@@ -116,12 +116,13 @@ const group = (title, rows, eyebrow) => `<section class="ah-group">${eyebrow ? `
 const themeRow = () => `<button type="button" class="ah-row ah-row--switch" role="switch" aria-checked="${theme.dark()}" data-ah-dark>
   <span class="ah-row__icon">${icon(theme.dark() ? "moon" : "sun")}</span>
   <span class="ah-row__text"><b>Dark theme</b><span>${theme.dark() ? "On" : "Off"}</span></span><span class="ah-switch" aria-hidden="true"></span></button>`;
-const screen = (title, body) => `<div class="ah ah--list"><header class="ah-bar"><h1>${title}</h1></header><div class="ah-body">${body}</div></div>`;
+// back = where the back arrow goes (screens that are not on the bottom bar, e.g. Connect → More)
+const screen = (title, body, back) => `<div class="ah ah--list"><header class="ah-bar">${back ? `<a class="app-title__back" href="${back}" aria-label="Back">${icon("chevron-left")}</a>` : ""}<h1>${title}</h1></header><div class="ah-body">${body}</div></div>`;
 
 function renderMore(main) {
   main.innerHTML = screen("More", [
     group("Take a step", [
-      { icon: "hand-heart", title: "Give", sub: "Tithes, offerings and seeds", href: "give.html" },
+      { icon: "users", title: "Connect", sub: "Ministries, departments and membership", href: "#connect" },
       { icon: "hand-helping", title: "Prayer request", sub: "We’d be honoured to pray with you", href: "contact.html#prayer" },
       { icon: "heart", title: "Marriage counselling", sub: "Support for couples", href: "marriage-counselling.html" },
       { icon: "map-pin", title: "Plan your visit", sub: "Service times, directions, what to expect", href: "plan-a-visit.html" }
@@ -184,7 +185,7 @@ function renderConnect(main) {
       { icon: "mail", title: "Email us", sub: SITE.email, href: "mailto:" + SITE.email },
       { icon: "map-pin", title: "Visit us", sub: SITE.address, href: SITE.mapsUrl },
       { icon: "message-circle", title: "Contact form", sub: "Send us a message", href: "contact.html" }
-    ], "Get in touch")}`);
+    ], "Get in touch")}`, "#more");
 
   Promise.all(["ministries.html", "departments.html", "outreach.html"].map(sectionRows)).then(([mins, deps, outs]) => {
     const put = (sel, html) => { const el = main.querySelector(sel); if (el && html) { el.innerHTML = html; el.hidden = false; } };
