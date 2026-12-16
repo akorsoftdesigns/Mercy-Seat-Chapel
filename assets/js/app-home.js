@@ -263,10 +263,11 @@ const row = (r) => `<a class="ah-row" href="${esc(r.href)}"${/^(https?:|tel:|mai
   <span class="ah-row__icon">${icon(r.icon)}</span>
   <span class="ah-row__text"><b>${esc(r.title)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ""}</span>${icon("chevron-right")}</a>`;
 const group = (title, rows, eyebrow) => `<section class="ah-group">${eyebrow ? `<span class="ah-eyebrow">${esc(eyebrow)}</span>` : ""}<h2>${title}</h2><div class="ah-rows">${rows.map((r) => (typeof r === "string" ? r : row(r))).join("")}</div></section>`;
-// More → Settings: the dark theme switch
-const themeRow = () => `<button type="button" class="ah-row ah-row--switch" role="switch" aria-checked="${theme.dark()}" data-ah-dark>
-  <span class="ah-row__icon">${icon(theme.dark() ? "moon" : "sun")}</span>
-  <span class="ah-row__text"><b>Dark theme</b><span>${theme.dark() ? "On" : "Off"}</span></span><span class="ah-switch" aria-hidden="true"></span></button>`;
+// More → Settings: Theme = Light / Dark / Same as phone (main.js appTheme)
+const THEME_CHOICES = [["light", "Light", "sun"], ["dark", "Dark", "moon"], ["phone", "Same as phone", "smartphone"]];
+const themeRow = () => `<div class="ah-row ah-row--theme" role="radiogroup" aria-label="Theme" data-ah-theme-choice>
+  <span class="ah-row__icon">${icon("sun-moon")}</span><span class="ah-row__text"><b>Theme</b></span>
+  <div class="ah-seg">${THEME_CHOICES.map(([v, label, ic]) => `<button type="button" role="radio" aria-checked="${theme.choice() === v}" data-value="${v}">${icon(ic)}<span>${label}</span></button>`).join("")}</div></div>`;
 // Full-screen screens without the bottom bar: nav.back = a back arrow that returns to where the person came from
 // (Connect; opened directly it goes to nav.back), nav.close = an X at the top right that closes the More panel.
 const screen = (title, body, nav = {}) => `<div class="ah ah--list"><header class="ah-bar${nav.close ? " ah-bar--close" : ""}">${nav.back ? `<button type="button" class="app-title__back" data-ah-leave="${nav.back}" aria-label="Back">${icon("chevron-left")}</button>` : ""}${nav.close ? `<h2 class="ah-bar__title">${title}</h2>` : `<h1 class="ah-bar__title">${title}</h1>`}${nav.close ? `<button type="button" class="ah-close" data-ah-sheet-close aria-label="Close ${title}">${icon("x")}</button>` : ""}</header><div class="ah-body">${body}</div></div>`;
@@ -298,18 +299,13 @@ function moreBody() {
     `<p class="ah-foot">${esc(SITE.name)} · RCCG</p>`
   ].join("");
 }
-// More → Settings: the dark theme switch changes in place
+// More → Settings: the Theme choice changes in place (also when the moon button on Home changes it)
 function bindMore(root) {
-  const sw = root.querySelector("[data-ah-dark]");
-  sw.addEventListener("click", () => {
-    const on = !theme.dark();
-    theme.set(on, () => {
-      sw.setAttribute("aria-checked", String(on));
-      sw.querySelector(".ah-row__icon").innerHTML = icon(on ? "moon" : "sun");
-      sw.querySelector(".ah-row__text span").textContent = on ? "On" : "Off";
-      drawIcons();
-    });
-  });
+  const group = root.querySelector("[data-ah-theme-choice]");
+  const btns = [...group.querySelectorAll("button")];
+  const mark = () => btns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.value === theme.choice())));
+  btns.forEach((b) => b.addEventListener("click", () => { if (b.dataset.value !== theme.choice()) theme.choose(b.dataset.value, mark); }));
+  document.addEventListener("msc-theme", () => { if (group.isConnected) mark(); });
 }
 
 // Connect: ministries, departments and outreach are read from their own pages (written by the dashboard)

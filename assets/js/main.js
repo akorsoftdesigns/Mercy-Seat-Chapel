@@ -229,16 +229,30 @@ function iosInstallSteps() {
 /* App menus (see APP_NAV / APP_BAR above): built from the same NAV list as the header, so a menu
    change is made once. Phones and tablets (under 1024px) get the bottom bar; computers the side menu. */
 let appHomeReady = Promise.resolve(); // set while the app's Home screen loads (index.html in the app only)
-/* Dark theme of the installed app (never the website): light unless the visitor turns it on with the
-   moon button on Home or the switch in More; remembered on this device. Colours: "App dark theme" in style.css. */
-const APP_THEME_KEY = "msc-app-theme";
+/* Dark theme of the installed app (never the website): follows the phone's own light/dark setting until the
+   visitor picks Light or Dark (moon button on Home, Theme in More → Settings); that choice is remembered on this
+   device, and "Same as phone" there goes back to following the phone. Colours: "App dark theme" in style.css. */
+const APP_THEME_KEY = "msc-app-theme"; // "light", "dark", or not set = same as phone
+const phoneDark = matchMedia("(prefers-color-scheme: dark)");
+function appThemeChoice() {
+  try { const c = localStorage.getItem(APP_THEME_KEY); if (c === "light" || c === "dark") return c; } catch (e) { /* same as phone */ }
+  return "phone";
+}
+const appThemeWantsDark = () => { const c = appThemeChoice(); return c === "phone" ? phoneDark.matches : c === "dark"; };
 const appTheme = {
   dark: () => document.documentElement.classList.contains("app-dark"),
-  // then = anything else that changes with the theme (e.g. the moon/sun icon), so it is part of the same effect
-  set(dark, then) {
+  choice: appThemeChoice,
+  // Settings' Light / Dark / Same as phone
+  choose(choice, then) {
+    try { if (choice === "phone") localStorage.removeItem(APP_THEME_KEY); else localStorage.setItem(APP_THEME_KEY, choice); } catch (e) { /* this visit only */ }
+    this.set(choice === "phone" ? phoneDark.matches : choice === "dark", then, false);
+  },
+  // then = anything else that changes with the theme (e.g. the moon/sun icon), so it is part of the same effect.
+  // store = false when the choice is already saved (choose, or the phone switching by itself)
+  set(dark, then, store = true) {
     const apply = () => {
       document.documentElement.classList.toggle("app-dark", dark);
-      try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
+      if (store) try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
       setAppStatusBar(); // the phone's top strip follows the theme
       then?.();
       document.dispatchEvent(new Event("msc-theme")); // e.g. Home's moon/sun button when switched from More
@@ -247,7 +261,9 @@ const appTheme = {
     // style.css). Phones without this browser feature, or set to reduce motion, switch at once as before.
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
     document.documentElement.classList.add("theme-wipe");
-    document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove("theme-wipe"));
+    const t = document.startViewTransition(apply);
+    t.ready.catch(() => {}); // a second tap before the first finishes just skips the first effect
+    t.finished.finally(() => document.documentElement.classList.remove("theme-wipe"));
   }
 };
 /* Bottom bar's coral line: one line that slides from the tab you were on to the tab you tapped.
@@ -290,7 +306,9 @@ function renderAppNav() {
   const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (APP_NAV === "off" || (APP_NAV === "app" && !inApp)) return;
   document.documentElement.classList.add("has-app-nav");
-  try { if (localStorage.getItem(APP_THEME_KEY) === "dark") document.documentElement.classList.add("app-dark"); } catch (e) { /* stays light */ }
+  if (appThemeWantsDark()) document.documentElement.classList.add("app-dark");
+  // "Same as phone": switch along when the phone does (e.g. its automatic dark mode at sunset)
+  phoneDark.addEventListener("change", () => { if (appThemeChoice() === "phone" && appTheme.dark() !== phoneDark.matches) appTheme.set(phoneDark.matches, null, false); });
   // The app's own Home screen (assets/js/app-home.js) takes the place of the homepage's website content
   if (currentPage === "index.html" && document.querySelector(".hero")) {
     document.documentElement.classList.add("app-home");
@@ -601,8 +619,7 @@ function initInstallApp() {
 const APP_STATUS_BAR = { light: "#FFFFFF", dark: "#0E1424" };
 function setAppStatusBar() {
   if (!document.documentElement.classList.contains("in-app")) return;
-  let dark = document.documentElement.classList.contains("app-dark");
-  try { dark = dark || localStorage.getItem(APP_THEME_KEY) === "dark"; } catch (e) { /* light */ }
+  const dark = document.documentElement.classList.contains("app-dark") || (!document.documentElement.classList.contains("has-app-nav") && appThemeWantsDark());
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = APP_STATUS_BAR[dark ? "dark" : "light"]; });
 }
 function initAppChrome() {
