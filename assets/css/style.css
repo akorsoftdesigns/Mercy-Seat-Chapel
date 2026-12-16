@@ -1867,12 +1867,16 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
 
 @media (max-width: 1023px) {
   .has-app-nav .app-bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 95;
+    /* The bar's blue always reaches the very bottom of the screen, under Android's gesture bar too:
+       it is as tall as the largest gesture area and slides down by the part not in use
+       (Chrome's edge-to-edge pattern; 36px where the phone can't say the largest size) */
+    --app-bar-under: env(safe-area-max-inset-bottom, 36px);
+    position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) - var(--app-bar-under)); z-index: 95;
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-    height: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: calc(var(--app-bar-h) + var(--app-bar-under)); padding-bottom: var(--app-bar-under);
     background: var(--c-primary); /* the church's official blue, in light and dark theme */
   }
-  /* Blue bar: soft white items; the current one white and bold with a coral icon and a coral line above */
+  /* Blue bar: soft white items; the current one all coral (icon and text) and bold, with a coral line above */
   .app-bar__item {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     border: 0; background: none; color: rgba(255, 255, 255, .72); text-decoration: none; cursor: pointer;
@@ -1880,8 +1884,7 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
   }
   .app-bar__item svg { width: 22px; height: 22px; }
   .app-bar__item:hover { color: var(--c-white); }
-  .app-bar__item[aria-current="page"] { color: var(--c-white); }
-  .app-bar__item[aria-current="page"] svg { color: var(--c-secondary); }
+  .app-bar__item[aria-current="page"], .app-bar__item[aria-current="page"]:hover { color: var(--c-secondary); }
   .app-bar__item[aria-current="page"] span { font-weight: 700; } /* not colour alone */
   .app-bar__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-secondary); }
   .app-bar__item:focus-visible { outline: 2px solid var(--c-white); outline-offset: -4px; border-radius: 10px; }
@@ -1896,8 +1899,7 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
   .has-app-nav .mobile-menu.is-open { clip-path: inset(0); }
   .has-app-nav .mobile-menu.is-open :is(.mobile-menu__top, .m-group, .mobile-menu__cta, .mobile-menu__meta) { animation-name: menuRise; }
   .has-app-nav body.menu-open .app-bar { z-index: 210; }
-  .app-bar__item[aria-expanded="true"] { color: var(--c-white); }
-  .app-bar__item[aria-expanded="true"] svg { color: var(--c-secondary); }
+  .app-bar__item[aria-expanded="true"] { color: var(--c-secondary); }
   .app-bar__item[aria-expanded="true"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-secondary); }
   /* One lit item at a time: the current page goes plain while the menu is open */
   .app-bar.is-menu-open .app-bar__item[aria-current="page"] { color: rgba(255, 255, 255, .72); }
@@ -2001,8 +2003,22 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--c-dark); cursor: pointer; }
 .ah-icon svg { width: 26px; height: 26px; }
 .ah-icon:active { opacity: .6; }
-.ah-welcome { position: relative; margin: 24px 0 0; font: 800 34px/40px var(--f-heading); letter-spacing: -.8px; color: var(--c-dark); }
-.ah-sub { position: relative; margin: 8px 0 0; font-size: 17px; line-height: 1.5; color: var(--c-text); }
+/* Notifications bell: a coral dot while there is something new */
+.ah-icon--bell { position: relative; }
+.ah-icon--bell.has-new::after { content: ""; position: absolute; top: 9px; right: 10px; width: 10px; height: 10px; border: 2px solid var(--c-white); border-radius: 50%; background: var(--c-secondary); }
+.app-dark .ah-icon--bell.has-new::after { border-color: var(--c-bg); }
+/* Notifications list (in the sliding panel) */
+.ah-note .ah-row__text small { font-size: 12px; line-height: 1.3; color: var(--c-muted); }
+.ah-note .ah-row__icon { position: relative; }
+.ah-note.is-new .ah-row__icon::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border: 2px solid var(--c-white); border-radius: 50%; background: var(--c-secondary); }
+.app-dark .ah-note.is-new .ah-row__icon::after { border-color: var(--c-surface-dark); }
+.ah-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 40px 0 8px; padding: 28px 20px; border-radius: 14px; background: var(--c-white); text-align: center; color: var(--c-muted); }
+.ah-empty svg { width: 36px; height: 36px; margin-bottom: 6px; color: var(--c-secondary); }
+.ah-empty b { font: 700 16px/1.3 var(--f-heading); color: var(--c-dark); }
+.app-dark .ah-empty { background: var(--c-surface-dark); }
+.app-dark .ah-empty b { color: var(--c-white); }
+.ah-welcome { position: relative; margin: 24px 0 0; font: 800 34px/36px var(--f-heading); letter-spacing: -.8px; color: var(--c-dark); }
+.ah-sub { position: relative; margin: 2px 0 0; font-size: 17px; line-height: 1.35; color: var(--c-text); }
 .ah-line { position: relative; display: block; width: 52px; height: 4px; margin-top: 18px; border-radius: 2px; background: var(--c-secondary); }
 .ah-body { padding: 0 20px; }
 .ah-offline { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 12px 14px; border-radius: 12px; background: #FFF4E5; color: var(--c-dark); font-size: 15px; line-height: 1.4; }
@@ -2022,7 +2038,7 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 /* Quick actions */
 /* Two per row: icon on the left; title and a short line of text beside it, as tall as the icon */
 .ah-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
-.ah-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; row-gap: 2px; padding: 12px 8px 12px 10px; border: 1px solid #EDF0F5; border-radius: 14px; background: #FFF4F5; color: var(--c-dark); }
+.ah-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; row-gap: 2px; padding: 12px 8px 12px 10px; border: 1px solid rgba(255, 72, 94, .10); border-radius: 14px; background: #FFEEF0; /* halfway between the earlier #FFF4F5 and #FFE8EB (user's choice) */ color: var(--c-dark); }
 .ah-tile svg { grid-row: 1 / 3; align-self: center; width: 32px; height: 32px; color: var(--c-secondary); }
 .ah-tile b { align-self: end; font: 700 13px/1.25 var(--f-heading); letter-spacing: -.2px; }
 .ah-tile span { align-self: start; font-size: 12px; line-height: 1.35; color: var(--c-muted); }
@@ -2051,9 +2067,9 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-sermon__body { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 16px; }
 .ah-list { display: grid; gap: 14px; }
 .ah-event { align-items: center; gap: 14px; padding: 16px; }
-.ah-date { display: flex; flex-direction: column; align-items: center; width: 70px; flex-shrink: 0; padding: 8px 0; border-radius: 10px; background: #FFF4F5; }
+.ah-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 86px; flex-shrink: 0; padding: 10px 0; /* same width on every row, so the lines beside them line up */ border-radius: 12px; background: #FFF4F5; }
 .ah-date span { font-weight: 500; font-size: 12px; letter-spacing: .6px; color: var(--c-text); }
-.ah-date b { font: 800 17px/1.3 var(--f-heading); color: var(--c-dark); }
+.ah-date b { font: 800 16px/1.3 var(--f-heading); white-space: nowrap; color: var(--c-dark); }
 .ah-event__body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; padding-left: 14px; border-left: 2px solid var(--c-secondary); }
 .ah-chev { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #FFF4F5; color: var(--c-secondary); }
 .ah-chev svg { width: 14px; height: 14px; }
@@ -2064,6 +2080,11 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-feature__img { position: relative; aspect-ratio: 1; background: var(--c-dark); }
 .ah-feature__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ah-feature__body { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; }
+/* What's Happening: the date label, a gap, then the title with its line close under it */
+[data-ah-happening] .ah-feature__body { gap: 0; padding-top: 14px; }
+[data-ah-happening] .ah-eyebrow { margin-bottom: 8px; }
+[data-ah-happening] .ah-card__title { line-height: 20px; }
+[data-ah-happening] .ah-meta { margin-top: 2px; line-height: 18px; }
 .ah-eyebrow { font: 700 12px/16px var(--f-heading); letter-spacing: 1.2px; text-transform: uppercase; color: var(--c-accent); }
 /* Scripture card */
 .ah-verse { position: relative; display: block; margin-top: 40px; min-height: 150px; border-radius: 16px; overflow: hidden; background: var(--c-dark); color: var(--c-white); }
@@ -2125,7 +2146,6 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-feature--sm .ah-feature__img { aspect-ratio: 16 / 10; }
 .ah-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
 @media (min-width: 1024px) {
-  .ah-icon--menu { display: none; } /* computers: the side menu is always there */
   .ah-head { padding-top: calc(32px + var(--safe-top, 0px)); }
   .ah-feature { flex-basis: 280px; }
 }

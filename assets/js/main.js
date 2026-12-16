@@ -300,7 +300,7 @@ function renderAppNav() {
   // After following a link inside it, going back to this page opens it again.
   const openMorePanel = (opts) => import("./app-home.js").then((m) => m.openMore({ SITE, theme: appTheme }, opts));
   document.querySelector('.app-bar a[href="index.html#more"]')?.addEventListener("click", (e) => { e.preventDefault(); openMorePanel(); });
-  if (history.state?.ahSheet) openMorePanel({ push: false, animate: false });
+  if (history.state?.ahSheet) openMorePanel({ push: false, animate: false, kind: history.state.ahSheet }); // More or Notifications
 
   // Menu in the bottom bar opens the phone menu, and tapping it again closes it
   const appMenu = document.querySelector("[data-app-menu]");

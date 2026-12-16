@@ -20,12 +20,12 @@ const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(
 const icon = (name) => `<i data-lucide="${name}"></i>`;
 const drawIcons = () => window.lucide && lucide.createIcons();
 
-// Quick actions under the Watch card (Bible Study links to that gathering's own page when it has one)
+// Quick actions under the Watch card (Connect opens the app's Connect screen)
 const TILES = [
   { label: "Plan Your Visit", sub: "Times and Directions", href: "plan-a-visit.html", icon: "map-pin" },
   { label: "Give", sub: "Tithes, offerings and seeds", href: "give.html", icon: "hand-heart" },
   { label: "Prayer Request", sub: "Let us pray with you", href: "contact.html#prayer", icon: "hand-helping" },
-  { label: "Bible Study", sub: "Grow deeper in the Word", href: "events.html", icon: "book-open", match: /bible study/i }
+  { label: "Connect", sub: "Ministries and departments", href: "index.html#connect", icon: "users" }
 ];
 
 /* Screens of this page: index.html = Home, index.html#connect = Connect (opened from More).
@@ -61,24 +61,30 @@ export function renderAppHome(opts) {
    with its X, a swipe down from the top, Escape or the phone's back button, and shows the
    same page again. It has its own step in the browser history, so the back button closes it and,
    after following a link inside it, going back opens it again. */
+/* The same sliding panel also shows Notifications (the bell on Home). */
+const PANELS = {
+  more: { title: "More", body: () => moreBody(), bind: (el) => bindMore(el) },
+  notes: { title: "Notifications", body: () => `<div data-ah-notes><p class="ah-empty">Loading…</p></div>`, bind: (el) => fillNotes(el) }
+};
 let sheet = null, sheetFrom = null;
-export function openMore(opts = {}, { push = true, animate = true } = {}) {
+export function openMore(opts = {}, { push = true, animate = true, kind = "more" } = {}) {
   if (opts.SITE) SITE = opts.SITE;
   if (opts.theme) theme = opts.theme;
   if (sheet) return;
+  const panel = PANELS[kind] || PANELS.more;
   sheetFrom = document.activeElement;
   sheet = document.createElement("div");
   sheet.className = "ah-sheet";
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
-  sheet.setAttribute("aria-label", "More");
-  sheet.innerHTML = `<span class="ah-sheet__grab" aria-hidden="true"></span>` + screen("More", moreBody(), { close: true });
+  sheet.setAttribute("aria-label", panel.title);
+  sheet.innerHTML = `<span class="ah-sheet__grab" aria-hidden="true"></span>` + screen(panel.title, panel.body(), { close: true });
   document.body.appendChild(sheet);
   document.documentElement.classList.add("ah-sheet-open");
   drawIcons();
-  bindMore(sheet);
+  panel.bind(sheet);
   bindSwipe(sheet);
-  if (push) history.pushState({ ahSheet: "more" }, "");
+  if (push) history.pushState({ ahSheet: kind }, "");
   if (animate) { sheet.getBoundingClientRect(); sheet.classList.add("is-open"); } // start below the screen, then slide up
   else sheet.classList.add("is-open", "is-still");
   sheet.querySelector(".ah-close")?.focus({ preventScroll: true });
@@ -101,13 +107,62 @@ function closeMore(now = false) {
 }
 addEventListener("popstate", () => {
   if (sheet && !history.state?.ahSheet) closeMore();
-  else if (!sheet && history.state?.ahSheet) openMore({}, { push: false });
+  else if (!sheet && history.state?.ahSheet) openMore({}, { push: false, kind: history.state.ahSheet });
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet) askCloseMore(); });
 document.addEventListener("click", (e) => {
   if (sheet && e.target.closest("[data-ah-sheet-close]")) askCloseMore();
   else if (e.target.closest("[data-ah-open-more]")) openMore({});
+  else if (e.target.closest("[data-ah-open-notes]")) openMore({}, { kind: "notes" });
 });
+
+/* ---------- Notifications (the bell on Home) ----------
+   - "We're live now" while a service is streaming (assets/data/youtube-live.json)
+   - the church's phone alerts from the last 30 days, newest first (assets/data/notifications.json,
+     written by the website build from the dashboard's "Phone alert" items; nothing is typed in here)
+   - a link to this phone's alert settings (alerts.html)
+   The bell shows a dot while there is something newer than what this phone last opened. */
+const NOTES_SEEN = "msc-app-notes-seen";
+const NOTE_ICONS = { events: "calendar-days", messages: "message-circle", live: "radio" };
+async function loadNotes() {
+  const [live, data] = await Promise.all([getJson("assets/data/youtube-live.json"), getJson("assets/data/notifications.json")]);
+  const list = (data?.notifications || []).map((n) => ({ ...n, href: n.page || "events.html" }));
+  if (live?.status === "live") list.unshift({ id: "live-" + live.liveVideoId, kind: "live", title: "We’re live now", message: live.title || "Join the service online.", href: "live.html", date: new Date().toISOString(), now: true });
+  return list;
+}
+const noteDate = (iso) => {
+  const d = new Date(iso), mins = (Date.now() - d) / 6e4;
+  if (mins < 60) return "Just now";
+  if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
+  return d.toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+};
+async function fillNotes(root) {
+  const box = root.querySelector("[data-ah-notes]");
+  const list = await loadNotes();
+  let seen = "";
+  try {
+    seen = localStorage.getItem(NOTES_SEEN) || "";
+    localStorage.setItem(NOTES_SEEN, new Date().toISOString());
+    const live = list.find((n) => n.now);
+    if (live) localStorage.setItem(NOTES_SEEN + "-live", live.id);
+  } catch (e) { /* not remembered */ }
+  document.querySelectorAll("[data-ah-open-notes]").forEach((b) => b.classList.remove("has-new"));
+  const item = (n) => `<a class="ah-row ah-note${!n.now && n.date > seen && seen ? " is-new" : ""}" href="${esc(n.href)}">
+    <span class="ah-row__icon">${icon(NOTE_ICONS[n.kind] || "bell")}</span>
+    <span class="ah-row__text"><b>${esc(n.title)}</b><span>${esc(n.message)}</span><small>${n.now ? "Live" : esc(noteDate(n.date))}</small></span>${icon("chevron-right")}</a>`;
+  box.innerHTML = (list.length
+    ? `<section class="ah-group"><h2>Latest</h2><div class="ah-rows">${list.map(item).join("")}</div></section>`
+    : `<div class="ah-empty">${icon("bell")}<b>No notifications yet</b><span>News from the church and live services will show here.</span></div>`)
+    + group("Settings", [{ icon: "bell-ring", title: "Alert settings", sub: "Choose which alerts this phone gets", href: "alerts.html" }]);
+  drawIcons();
+}
+// Dot on the bell when something is newer than the last time Notifications was opened on this phone
+async function markBell(btn) {
+  const list = await loadNotes();
+  let seen = "", seenLive = "";
+  try { seen = localStorage.getItem(NOTES_SEEN) || ""; seenLive = localStorage.getItem(NOTES_SEEN + "-live") || ""; } catch (e) { /* no dot memory */ }
+  if (list.some((n) => (n.now ? n.id !== seenLive : n.date > seen))) btn?.classList.add("has-new");
+}
 // Swipe down from the top of the panel to close it; a short pull springs back
 function bindSwipe(el) {
   let y0 = null, dy = 0, t0 = 0;
@@ -142,7 +197,7 @@ function renderHome(main) {
         <div class="ah-icons">
           <button type="button" class="ah-icon" data-ah-theme></button>
           <button type="button" class="ah-icon" data-ah-search aria-label="Search">${icon("search")}</button>
-          <button type="button" class="ah-icon ah-icon--menu" data-ah-open-more aria-label="More and settings">${icon("circle-user-round")}</button>
+          <button type="button" class="ah-icon ah-icon--bell" data-ah-open-notes aria-label="Notifications">${icon("bell")}</button>
         </div>
       </div>
       <h1 class="ah-welcome">Welcome</h1>
@@ -161,7 +216,7 @@ function renderHome(main) {
         </span>
       </a>
       <nav class="ah-tiles" aria-label="Quick actions">
-        ${TILES.map((t) => `<a class="ah-tile" href="${t.href}"${t.match ? " data-ah-bible" : ""}>${icon(t.icon)}<b>${t.label}</b><span>${t.sub}</span></a>`).join("")}
+        ${TILES.map((t) => `<a class="ah-tile" href="${t.href}">${icon(t.icon)}<b>${t.label}</b><span>${t.sub}</span></a>`).join("")}
       </nav>
       <section data-ah-sermon hidden></section>
       <section data-ah-week hidden></section>
@@ -170,6 +225,7 @@ function renderHome(main) {
     </div>
   </div>`;
 
+  markBell(main.querySelector("[data-ah-open-notes]"));
   main.querySelector("[data-ah-search]").addEventListener("click", () => document.querySelector(".app-side__search, .primary-nav .nav-search")?.click());
   // Moon / sun: switches the app's dark theme
   const themeBtn = main.querySelector("[data-ah-theme]");
@@ -222,9 +278,9 @@ function moreBody() {
     group("Settings", [
       themeRow(),
       { icon: "bell", title: "Phone alerts", sub: "Live services and news on this phone", href: "alerts.html" },
-      { icon: "shield-check", title: "Privacy Policy", href: "privacy.html" },
-      { icon: "file-text", title: "Terms of Use", href: "terms.html" },
-      { icon: "cookie", title: "Cookie Policy", href: "cookies.html" }
+      { icon: "shield-check", title: "Privacy Policy", sub: "How we use and protect your information", href: "privacy.html" },
+      { icon: "file-text", title: "Terms of Use", sub: "The rules for using this app and website", href: "terms.html" },
+      { icon: "cookie", title: "Cookie Policy", sub: "What we save on your device and why", href: "cookies.html" }
     ]),
     `<p class="ah-foot">${esc(SITE.name)} · RCCG</p>`
   ].join("");
@@ -313,8 +369,6 @@ async function fillSections(main, photos) {
     set("[data-ah-watch-title]", next.title);
     set("[data-ah-watch-text]", `Streamed live ${next.date === today ? "today" : fmt(next.date, { weekday: "long" })}${next.time ? ` at ${next.time}` : ""}.`);
   }
-  const bible = gatherings.find((g) => /bible study/i.test(g.title));
-  if (bible) main.querySelector("[data-ah-bible]").href = bible.href;
 
   // Latest Sermon: plays on the Sermons page (its big player shows this same message)
   const sermon = (sermons || []).find((v) => !v.live);

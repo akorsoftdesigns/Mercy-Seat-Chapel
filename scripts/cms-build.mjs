@@ -33,7 +33,7 @@ const flag = (f) => args.includes(f);
 const opt = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
 const DRY = flag("--dry-run");
 const API_VERSION = "v2025-02-19";
-const TYPES = ["siteSettings", "homepage", "aboutPage", "announcement", "event", "sermon", "ministry", "department", "outreach", "leader", "job"];
+const TYPES = ["siteSettings", "homepage", "aboutPage", "announcement", "event", "sermon", "ministry", "department", "outreach", "leader", "job", "phoneAlert"];
 const log = (...a) => console.log("[cms]", ...a);
 
 /* ---------- 1. Load published content ---------- */
@@ -431,6 +431,13 @@ async function main() {
   if (seasonal.length) await region("events.html", "events-seasonal", seasonal.map((e, i) => R.seasonalCard(c, e, i)).join("\n"));
   // Installed web app only: "This week" and the scripture card on its Home screen (studio/shared/app-home.js)
   if (allEvents.length) await writeWhole("assets/data/app-home.json", JSON.stringify(appHomeData(events, byId.homepage, c.link, today), null, 1) + "\n");
+  // Installed web app only: the bell's Notifications list on its Home screen = the dashboard's
+  // "Phone alert" items from the last 30 days, newest first (the same text the phones were sent)
+  const notesSince = new Date(Date.now() - 30 * 864e5).toISOString();
+  const notes = byType("phoneAlert").filter((a) => a.title && a._createdAt >= notesSince)
+    .sort((a, b) => (a._createdAt < b._createdAt ? 1 : -1)).slice(0, 20)
+    .map((a) => ({ id: a._id, kind: a.kind || "events", title: a.title, message: a.message || "", page: a.page || "", date: a._createdAt }));
+  await writeWhole("assets/data/notifications.json", JSON.stringify({ notifications: notes }, null, 1) + "\n");
 
   // ---- Homepage ----
   const home = byId.homepage;
