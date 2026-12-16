@@ -22,10 +22,10 @@ const drawIcons = () => window.lucide && lucide.createIcons();
 
 // Quick actions under the Watch card (Bible Study links to that gathering's own page when it has one)
 const TILES = [
-  { label: "Plan Your Visit", href: "plan-a-visit.html", icon: "map-pin" },
-  { label: "Give", href: "give.html", icon: "hand-heart" },
-  { label: "Prayer Request", href: "contact.html#prayer", icon: "hand-helping" },
-  { label: "Bible Study", href: "events.html", icon: "book-open", match: /bible study/i }
+  { label: "Plan Your Visit", sub: "Times and Directions", href: "plan-a-visit.html", icon: "map-pin" },
+  { label: "Give", sub: "Tithes, offerings and seeds", href: "give.html", icon: "hand-heart" },
+  { label: "Prayer Request", sub: "Let us pray with you", href: "contact.html#prayer", icon: "hand-helping" },
+  { label: "Bible Study", sub: "Grow deeper in the Word", href: "events.html", icon: "book-open", match: /bible study/i }
 ];
 
 /* Screens of this page: index.html = Home, index.html#connect = Connect, index.html#more = More
@@ -47,6 +47,9 @@ export function renderAppHome(opts) {
     opts.onScreen?.(location.hash in SCREENS ? location.hash : "");
   };
   addEventListener("hashchange", show);
+  // Back arrow (Connect) and X (More); Escape closes them too
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-ah-leave]"); if (b) leave(b.dataset.ahLeave); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && location.hash in SCREENS) document.querySelector("[data-ah-leave]")?.click(); });
   show();
 }
 
@@ -79,7 +82,7 @@ function renderHome(main) {
         </span>
       </a>
       <nav class="ah-tiles" aria-label="Quick actions">
-        ${TILES.map((t) => `<a class="ah-tile" href="${t.href}"${t.match ? " data-ah-bible" : ""}>${icon(t.icon)}<span>${t.label}</span></a>`).join("")}
+        ${TILES.map((t) => `<a class="ah-tile" href="${t.href}"${t.match ? " data-ah-bible" : ""}>${icon(t.icon)}<b>${t.label}</b><span>${t.sub}</span></a>`).join("")}
       </nav>
       <section data-ah-sermon hidden></section>
       <section data-ah-week hidden></section>
@@ -116,8 +119,10 @@ const group = (title, rows, eyebrow) => `<section class="ah-group">${eyebrow ? `
 const themeRow = () => `<button type="button" class="ah-row ah-row--switch" role="switch" aria-checked="${theme.dark()}" data-ah-dark>
   <span class="ah-row__icon">${icon(theme.dark() ? "moon" : "sun")}</span>
   <span class="ah-row__text"><b>Dark theme</b><span>${theme.dark() ? "On" : "Off"}</span></span><span class="ah-switch" aria-hidden="true"></span></button>`;
-// back = where the back arrow goes (screens that are not on the bottom bar, e.g. Connect → More)
-const screen = (title, body, back) => `<div class="ah ah--list"><header class="ah-bar">${back ? `<a class="app-title__back" href="${back}" aria-label="Back">${icon("chevron-left")}</a>` : ""}<h1>${title}</h1></header><div class="ah-body">${body}</div></div>`;
+// Full-screen screens without the bottom bar: nav.back = a back arrow (Connect), nav.close = an X at the top right (More).
+// Both return to where the person came from; opened directly, they go to nav.back or Home.
+const screen = (title, body, nav = {}) => `<div class="ah ah--list"><header class="ah-bar${nav.close ? " ah-bar--close" : ""}">${nav.back ? `<button type="button" class="app-title__back" data-ah-leave="${nav.back}" aria-label="Back">${icon("chevron-left")}</button>` : ""}<h1>${title}</h1>${nav.close ? `<button type="button" class="ah-close" data-ah-leave="" aria-label="Close ${title}">${icon("x")}</button>` : ""}</header><div class="ah-body">${body}</div></div>`;
+const leave = (fallback) => (history.length > 1 ? history.back() : (location.hash = fallback));
 
 function renderMore(main) {
   main.innerHTML = screen("More", [
@@ -142,7 +147,7 @@ function renderMore(main) {
       { icon: "cookie", title: "Cookie Policy", href: "cookies.html" }
     ]),
     `<p class="ah-foot">${esc(SITE.name)} · RCCG</p>`
-  ].join(""));
+  ].join(""), { close: true });
   const sw = main.querySelector("[data-ah-dark]");
   sw.addEventListener("click", () => {
     theme.set(!theme.dark());
@@ -185,7 +190,7 @@ function renderConnect(main) {
       { icon: "mail", title: "Email us", sub: SITE.email, href: "mailto:" + SITE.email },
       { icon: "map-pin", title: "Visit us", sub: SITE.address, href: SITE.mapsUrl },
       { icon: "message-circle", title: "Contact form", sub: "Send us a message", href: "contact.html" }
-    ], "Get in touch")}`, "#more");
+    ], "Get in touch")}`, { back: "#more" });
 
   Promise.all(["ministries.html", "departments.html", "outreach.html"].map(sectionRows)).then(([mins, deps, outs]) => {
     const put = (sel, html) => { const el = main.querySelector(sel); if (el && html) { el.innerHTML = html; el.hidden = false; } };

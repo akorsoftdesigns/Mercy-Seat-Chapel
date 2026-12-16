@@ -2020,9 +2020,18 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-watch__btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 18px; border-radius: 8px; background: var(--c-secondary); font: 700 16px/1.25 var(--f-heading); }
 .ah-watch__btn svg { width: 15px; height: 15px; fill: currentColor; }
 /* Quick actions */
-.ah-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px; }
-.ah-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 112px; padding: 18px 4px; border: 1px solid #EDF0F5; border-radius: 14px; background: #FFF4F5; text-align: center; font: 600 13px/16px var(--f-heading); color: var(--c-dark); }
-.ah-tile svg { width: 30px; height: 30px; color: var(--c-secondary); }
+/* Two per row: icon on the left; title and a short line of text beside it, as tall as the icon */
+.ah-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+.ah-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; row-gap: 2px; padding: 12px 8px 12px 10px; border: 1px solid #EDF0F5; border-radius: 14px; background: #FFF4F5; color: var(--c-dark); }
+.ah-tile svg { grid-row: 1 / 3; align-self: center; width: 32px; height: 32px; color: var(--c-secondary); }
+.ah-tile b { align-self: end; font: 700 13px/1.25 var(--f-heading); letter-spacing: -.2px; }
+.ah-tile span { align-self: start; font-size: 12px; line-height: 1.35; color: var(--c-muted); }
+@media (max-width: 374px) { /* narrower phones: titles still fit on one line */
+  .ah-tile { column-gap: 6px; padding-left: 8px; }
+  .ah-tile svg { width: 28px; height: 28px; }
+  .ah-tile b { font-size: 12px; }
+  .ah-tile span { font-size: 11.5px; }
+}
 /* Sections and cards */
 .ah-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 40px 0 16px; }
 .ah-sec h2 { margin: 0; font: 700 22px/28px var(--f-heading); color: var(--c-dark); }
@@ -2069,6 +2078,11 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah--list { padding-bottom: 40px; }
 .ah-bar { position: sticky; top: 0; z-index: 5; padding: calc(16px + var(--safe-top, 0px)) 20px 14px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .ah-bar:has(.app-title__back) { display: flex; align-items: center; gap: 6px; padding-top: calc(8px + var(--safe-top, 0px)); padding-bottom: 8px; }
+.ah-bar--close { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: calc(10px + var(--safe-top, 0px)); padding-bottom: 10px; }
+.ah-close { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -6px; border: 0; border-radius: 50%; background: var(--c-soft); color: var(--c-primary); cursor: pointer; }
+.ah-close svg { width: 22px; height: 22px; }
+.ah-close:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.app-dark .ah-close { color: var(--c-white); }
 .ah-bar h1 { margin: 0; font: 700 20px/1.3 var(--f-heading); color: var(--c-primary); }
 .ah--list .ah-body { padding: 0 20px; }
 .ah-group { margin-top: 40px; }

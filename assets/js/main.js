@@ -112,7 +112,7 @@ const APP_BAR = [
   { label: "More", href: "index.html#more", icon: "ellipsis" }
 ];
 // Screens of the app's Home page that are inner screens (no bottom bar, back arrow): Connect is opened from More
-const APP_HOME_INNER = ["#connect"];
+const APP_HOME_INNER = ["#connect", "#more"];
 // Side menu icons for the NAV items above (same labels); its other links follow NAV
 const APP_SIDE_ICONS = { Home: "house", About: "info", Connect: "users", Sermons: "circle-play", Contact: "mail" };
 
