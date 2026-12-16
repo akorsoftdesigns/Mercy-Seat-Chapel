@@ -246,7 +246,8 @@ function renderHome(main) {
     themeBtn.setAttribute("aria-label", theme.dark() ? "Switch to light theme" : "Switch to dark theme");
     drawIcons();
   };
-  themeBtn.addEventListener("click", () => { theme.set(!theme.dark()); drawTheme(); });
+  themeBtn.addEventListener("click", () => theme.set(!theme.dark()));
+  document.addEventListener("msc-theme", () => { if (themeBtn.isConnected) drawTheme(); }); // any switch, also More's
   drawTheme();
   const offline = main.querySelector("[data-ah-offline]");
   const showOffline = () => { offline.hidden = navigator.onLine; };
@@ -301,12 +302,13 @@ function moreBody() {
 function bindMore(root) {
   const sw = root.querySelector("[data-ah-dark]");
   sw.addEventListener("click", () => {
-    theme.set(!theme.dark());
-    const on = theme.dark();
-    sw.setAttribute("aria-checked", String(on));
-    sw.querySelector(".ah-row__icon").innerHTML = icon(on ? "moon" : "sun");
-    sw.querySelector(".ah-row__text span").textContent = on ? "On" : "Off";
-    drawIcons();
+    const on = !theme.dark();
+    theme.set(on, () => {
+      sw.setAttribute("aria-checked", String(on));
+      sw.querySelector(".ah-row__icon").innerHTML = icon(on ? "moon" : "sun");
+      sw.querySelector(".ah-row__text span").textContent = on ? "On" : "Off";
+      drawIcons();
+    });
   });
 }
 

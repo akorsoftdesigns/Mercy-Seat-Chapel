@@ -202,7 +202,14 @@ function renderHeader() {
       <div><h2 id="install-ios-title">Add ${SITE.name} to your Home Screen</h2>
       <p>iPhones and iPads have no install button. It takes three taps:</p></div>
     </div>
-    <p class="install-sheet__note" data-ios-inapp hidden>First open this page in Safari: tap <b>•••</b> or the compass icon and choose <b>Open in Safari</b> (or Open in Browser).</p>
+    ${iosInstallSteps()}
+    <button class="btn btn--secondary install-sheet__close" type="button">Got it</button>
+  </dialog>`;
+}
+
+/* iPhone/iPad "Add to Home Screen" steps: the install box in the menu and the Get the app page (install.html) */
+function iosInstallSteps() {
+  return `<p class="install-sheet__note" data-ios-inapp hidden>First open this page in Safari: tap <b>•••</b> or the compass icon and choose <b>Open in Safari</b> (or Open in Browser).</p>
     <ol class="install-steps">
       <li>
         <div class="install-pic install-pic--bar" aria-hidden="true"><span></span><i data-lucide="share" class="is-hit"></i><span></span></div>
@@ -216,9 +223,7 @@ function renderHeader() {
         <div class="install-pic install-pic--add" aria-hidden="true"><img src="assets/images/apple-touch-icon.png" alt="" width="40" height="40"><span>Mercy Seat</span><b class="is-hit">Add</b></div>
         <p><b>3.</b> Tap <b>Add</b> at the top right. The Mercy Seat icon appears on your Home Screen: open the app from there.</p>
       </li>
-    </ol>
-    <button class="btn btn--secondary install-sheet__close" type="button">Got it</button>
-  </dialog>`;
+    </ol>`;
 }
 
 /* App menus (see APP_NAV / APP_BAR above): built from the same NAV list as the header, so a menu
@@ -229,12 +234,58 @@ let appHomeReady = Promise.resolve(); // set while the app's Home screen loads (
 const APP_THEME_KEY = "msc-app-theme";
 const appTheme = {
   dark: () => document.documentElement.classList.contains("app-dark"),
-  set(dark) {
-    document.documentElement.classList.toggle("app-dark", dark);
-    try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
-    setAppStatusBar(); // the phone's top strip follows the theme straight away
+  // then = anything else that changes with the theme (e.g. the moon/sun icon), so it is part of the same effect
+  set(dark, then) {
+    const apply = () => {
+      document.documentElement.classList.toggle("app-dark", dark);
+      try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
+      setAppStatusBar(); // the phone's top strip follows the theme
+      then?.();
+      document.dispatchEvent(new Event("msc-theme")); // e.g. Home's moon/sun button when switched from More
+    };
+    // The new theme flows down from the top with a soft fading edge, after a short pause ("Theme switch" in
+    // style.css). Phones without this browser feature, or set to reduce motion, switch at once as before.
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+    document.documentElement.classList.add("theme-wipe");
+    document.startViewTransition(apply).finished.finally(() => document.documentElement.classList.remove("theme-wipe"));
   }
 };
+/* Bottom bar's coral line: one line that slides from the tab you were on to the tab you tapped.
+   Each tab is its own page, so the tapped-from tab is remembered for the next page (sessionStorage,
+   this visit only) and the new page starts the line there and slides it across. */
+const BAR_FROM_KEY = "msc-bar-from";
+let updateBarGlider = () => {};
+function initBarGlider() {
+  const bar = document.querySelector(".app-bar");
+  if (!bar) return;
+  const items = [...bar.querySelectorAll(".app-bar__item")];
+  const glider = document.createElement("span");
+  glider.className = "app-bar__glider";
+  glider.setAttribute("aria-hidden", "true");
+  glider.style.setProperty("--n", items.length);
+  bar.append(glider);
+  const lit = () => items.findIndex((a) => a.getAttribute("aria-current") === "page");
+  const place = (i, animate) => {
+    glider.classList.toggle("is-still", !animate);
+    glider.style.display = i < 0 ? "none" : ""; // no lit tab (e.g. More's own screens): no line
+    if (i >= 0) glider.style.setProperty("--i", i);
+  };
+  let from = -1;
+  try { from = Number(sessionStorage.getItem(BAR_FROM_KEY) ?? -1); sessionStorage.removeItem(BAR_FROM_KEY); } catch (e) { /* no slide */ }
+  const now = lit();
+  if (from >= 0 && now >= 0 && from !== now) {
+    place(from, false);
+    glider.getBoundingClientRect(); // start at the old tab…
+    requestAnimationFrame(() => requestAnimationFrame(() => place(now, true))); // …then slide to this one
+  } else place(now, false);
+  // Remember the tab we're leaving (More opens a panel over this page, so it doesn't count)
+  items.forEach((a) => a.addEventListener("click", () => {
+    if ((a.getAttribute("href") || "#").includes("#")) return;
+    try { sessionStorage.setItem(BAR_FROM_KEY, String(lit())); } catch (e) { /* no slide */ }
+  }));
+  updateBarGlider = () => place(lit(), true);
+}
+
 function renderAppNav() {
   const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (APP_NAV === "off" || (APP_NAV === "app" && !inApp)) return;
@@ -249,6 +300,7 @@ function renderAppNav() {
       document.querySelectorAll('.app-bar a.app-bar__item, .app-side a[href="index.html"]').forEach((a) => {
         if (a.getAttribute("href") === "index.html" + hash) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
       });
+      updateBarGlider();
     };
     appHomeReady = import("./app-home.js").then((m) => m.renderAppHome({ SITE, onScreen, theme: appTheme }))
       .catch((e) => { console.warn("App home unavailable:", e); document.documentElement.classList.remove("app-home"); });
@@ -291,6 +343,8 @@ function renderAppNav() {
       <a class="btn btn--outline-light" href="give.html">Give</a>
     </div>
   </aside>`);
+
+  initBarGlider();
 
   // Side menu groups open and close; the bar's Menu button opens the full menu (initHeader's mobile menu)
   document.querySelectorAll(".app-side__group > button").forEach((b) => b.addEventListener("click", () => {
@@ -660,6 +714,39 @@ function initAlerts() {
 function keyBytes(base64url) {
   const raw = atob((base64url + "=".repeat((4 - base64url.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/* "Get the app" page (install.html): the link to share so people install the app straight away.
+   Android (Chrome, Samsung Internet, Edge): one Install button → the phone's own install prompt.
+   iPhone/iPad: the "Add to Home Screen" steps on the page. Opened inside the installed app: goes to Home.
+   Elsewhere (no install prompt after a few seconds): how to open the link in a browser that can install it. */
+function initInstallPage() {
+  const page = document.querySelector("[data-install-page]");
+  if (!page) return;
+  const states = [...page.querySelectorAll("[data-install-state]")];
+  const showState = (name) => states.forEach((s) => { s.hidden = s.dataset.installState !== name; });
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) return location.replace("index.html");
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    const box = page.querySelector("[data-install-ios-steps]");
+    box.innerHTML = iosInstallSteps();
+    if (/CriOS|FxiOS|EdgiOS/.test(ua)) box.querySelector("[data-ios-share-where]").textContent = "next to the address bar (top or bottom of the screen).";
+    if (/FBAN|FBAV|Instagram|Line\/|GSA\//.test(ua)) box.querySelector("[data-ios-inapp]").hidden = false;
+    return showState("ios");
+  }
+  const ready = () => showState("prompt");
+  if (installPrompt) ready();
+  document.addEventListener("msc:installable", ready);
+  window.addEventListener("appinstalled", () => showState("done"));
+  setTimeout(() => { if (!installPrompt && !page.querySelector('[data-install-state="done"]:not([hidden])')) showState("other"); }, 4000);
+  page.querySelector("[data-install-go]").addEventListener("click", async () => {
+    const p = installPrompt;
+    if (!p) return showState("other");
+    installPrompt = null; // a prompt can be used once; the browser offers a new one later if it was dismissed
+    p.prompt();
+    const choice = await p.userChoice.catch(() => ({}));
+    if (choice.outcome === "accepted") showState("done");
+  });
 }
 
 /* "You're offline" page (offline.html): Try again reloads the page that was asked for; it also reloads by itself
@@ -1901,6 +1988,7 @@ Promise.all([loadIncludes(), appHomeReady]).then(() => {
   fillSiteData();
   initHeader();
   initInstallApp();
+  initInstallPage();
   initOfflinePage();
   initAlerts();
   initSearch();
