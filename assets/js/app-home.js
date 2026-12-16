@@ -376,10 +376,10 @@ const oneLine = (item) => ONE_LINES[item.href] || (item.tag && item.tag !== item
 const sectionHead = (title, action, href) => `<div class="ah-sec"><h2>${title}</h2>${action ? `<a href="${href}">${action}${icon("chevron-right")}</a>` : ""}</div>`;
 
 async function fillSections(main, photos) {
-  const [home, live, sermons, partial] = await Promise.all([
+  const [home, live, streams, partial] = await Promise.all([
     getJson("assets/data/app-home.json"),
     getJson("assets/data/youtube-live.json"),
-    getJson("assets/data/youtube-sermons.json"),
+    getJson("assets/data/youtube-streams.json"),
     fetch("assets/partials/upcoming-events.html").then((r) => (r.ok ? r.text() : "")).catch(() => "")
   ]);
   if (!main.querySelector("[data-ah-watch]")) return; // another screen was opened meanwhile
@@ -400,10 +400,11 @@ async function fillSections(main, photos) {
     set("[data-ah-watch-text]", `Streamed live ${next.date === today ? "today" : fmt(next.date, { weekday: "long" })}${next.time ? ` at ${next.time}` : ""}.`);
   }
 
-  // Latest Sermon: plays on the Sermons page (its big player shows this same message)
-  const sermon = (sermons || []).find((v) => !v.live);
-  if (sermon) fill(main, "[data-ah-sermon]", sectionHead("Latest Sermon", "See All Sermons", "sermons.html") + `
-    <a class="ah-card ah-sermon" href="sermons.html">
+  // Latest Services: the church channel's last finished livestream (newest first in
+  // youtube-streams.json); opens the Watch page, whose player shows this same stream when we're not live
+  const sermon = (streams || []).find((v) => !v.live && !v.upcoming);
+  if (sermon) fill(main, "[data-ah-sermon]", sectionHead("Latest Services", "See All", "live.html") + `
+    <a class="ah-card ah-sermon" href="live.html">
       <span class="ah-sermon__thumb"><img src="https://i.ytimg.com/vi/${esc(sermon.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="ah-play">${icon("play")}</span></span>
       <span class="ah-sermon__body"><span class="ah-card__title">${esc(sermon.title)}</span>
         ${sermon.date ? `<span class="ah-meta">${icon("clock")}${fmt(sermon.date, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}</span>

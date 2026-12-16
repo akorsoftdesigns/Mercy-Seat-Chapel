@@ -2141,6 +2141,13 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
 .ah-row__text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .ah-row__text b { font: 700 16px/1.3 var(--f-heading); color: var(--c-dark); }
 .ah-row__text span { font-size: 14px; line-height: 1.45; color: var(--c-muted); }
+/* Give page "Ways to give" (app only): every icon and brand logo is a plain one-colour 2D vector in the same rounded outline box.
+   Light theme: white box, blue outline, black icons. Dark theme: no fill, white outline, white icons. */
+html.has-app-nav :is(.give-logo, .icon-card__icon) { width: 52px; height: 52px; border-radius: 12px; border: 2px solid var(--c-primary); background: var(--c-white); color: #000; }
+html.has-app-nav.app-dark :is(.give-logo, .icon-card__icon) { border-color: var(--c-white); background: transparent; color: var(--c-white); }
+html.has-app-nav .give-logo svg:not(.lucide) :is(path, rect) { fill: currentColor; } /* brand logos in the icon colour */
+html.has-app-nav .give-logo svg:not(.lucide) rect[width="24"] { fill: none; } /* Zelle's own coloured square */
+html.has-app-nav .give-logo svg:not(.lucide) path[fill="#009CDE"] { opacity: .45; } /* PayPal's second P, so the two Ps still show */
 /* Connect: one short line under each ministry (card) and department (row) */
 .ah-oneline { font-size: 14px; line-height: 1.4; color: var(--c-muted); }
 [data-ah-departments] .ah-row__text span, .ah-oneline { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
