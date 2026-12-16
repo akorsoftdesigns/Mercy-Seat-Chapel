@@ -1991,6 +1991,10 @@ html:not(.has-app-bar) .app-bar { display: none; } /* inner screens of the app H
    Laid out like the Mercy Seat mobile app. The website's homepage header and footer are hidden here. */
 .app-home .to-top { display: none; }
 .app-home body { background: var(--c-white); }
+/* App: the website's blue page edge (it sits behind the footer, which the app hides) would show under short pages
+   such as Phone Alerts, so the page's own background fills the rest of the screen instead */
+html.has-app-nav { background: var(--c-bg); }
+html.has-app-nav.app-home:not(.app-dark) { background: var(--c-white); }
 .app-home #main:not(:has(.ah)) { visibility: hidden; } /* website content never flashes while the app screen loads */
 .ah { max-width: 760px; margin: 0 auto; padding-bottom: 32px; color: var(--c-text); }
 .ah a { text-decoration: none; color: inherit; }
