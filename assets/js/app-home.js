@@ -1,0 +1,287 @@
+/* ==========================================================================
+   Installed web app only: the Home screen, laid out like the Mercy Seat mobile app.
+   Loaded by main.js (renderAppNav) on index.html when the site runs as the installed
+   app; the website's homepage never loads this file and is unchanged.
+   Content (nothing typed in here):
+   - Watch card: assets/data/youtube-live.json (live or not) + the next streamed gathering;
+     photo = the homepage's first hero photo (Homepage → Hero slides in the dashboard)
+   - Latest Sermon: newest finished message in assets/data/youtube-sermons.json
+   - This Week at MSC + scripture card: assets/data/app-home.json (written by the website
+     build, studio/shared/app-home.js)
+   - What's Happening: the same cards as the website slider (assets/partials/upcoming-events.html)
+   Styles: "App Home screen" in style.css (all under html.app-home).
+   ========================================================================== */
+const TZ = "America/New_York";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayYmd = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmt = (ymd, o) => new Date(ymd + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const icon = (name) => `<i data-lucide="${name}"></i>`;
+const drawIcons = () => window.lucide && lucide.createIcons();
+
+// Quick actions under the Watch card (Bible Study links to that gathering's own page when it has one)
+const TILES = [
+  { label: "Plan Your Visit", href: "plan-a-visit.html", icon: "map-pin" },
+  { label: "Give", href: "give.html", icon: "hand-heart" },
+  { label: "Prayer Request", href: "contact.html#prayer", icon: "hand-helping" },
+  { label: "Bible Study", href: "events.html", icon: "book-open", match: /bible study/i }
+];
+
+/* Screens of this page: index.html = Home, index.html#connect = Connect, index.html#more = More
+   (the bottom bar's Connect and More buttons). Any other address shows Home. */
+const SCREENS = { "#connect": renderConnect, "#more": renderMore };
+let SITE, theme, photos = [];
+
+export function renderAppHome(opts) {
+  SITE = opts.SITE;
+  theme = opts.theme; // { dark(), set(dark) } from main.js
+
+  // Photos from the website's homepage hero (managed in the dashboard), read before it is replaced
+  photos = [...document.querySelectorAll(".hero__slide")].map((s) => (s.style.backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1]).filter(Boolean);
+  const show = () => {
+    const main = document.getElementById("main");
+    (SCREENS[location.hash] || renderHome)(main);
+    window.scrollTo(0, 0);
+    drawIcons();
+    opts.onScreen?.(location.hash in SCREENS ? location.hash : "");
+  };
+  addEventListener("hashchange", show);
+  show();
+}
+
+function renderHome(main) {
+  main.innerHTML = `
+  <div class="ah">
+    <header class="ah-head">
+      <div class="ah-top">
+        <img class="ah-logo ah-logo--light" src="${SITE.logoOnLight}" alt="${esc(SITE.name)}" width="150" height="29">
+        <img class="ah-logo ah-logo--dark" src="${SITE.logo}" alt="${esc(SITE.name)}" width="150" height="29">
+        <div class="ah-icons">
+          <button type="button" class="ah-icon" data-ah-theme></button>
+          <button type="button" class="ah-icon" data-ah-search aria-label="Search">${icon("search")}</button>
+          <a class="ah-icon ah-icon--menu" href="#more" aria-label="More and settings">${icon("circle-user-round")}</a>
+        </div>
+      </div>
+      <h1 class="ah-welcome">Welcome</h1>
+      <p class="ah-sub">We’re glad you’re here.</p>
+      <span class="ah-line" aria-hidden="true"></span>
+    </header>
+    <div class="ah-body">
+      <p class="ah-offline" data-ah-offline hidden>${icon("wifi-off")}<span>You appear to be offline. Showing content saved on this device.</span></p>
+      <a class="ah-watch" href="live.html" data-ah-watch>
+        ${photos[0] ? `<img class="ah-watch__img" src="${esc(photos[0])}" alt="">` : ""}
+        <span class="ah-watch__inner">
+          <span class="ah-pill">${icon("monitor-play")}<span data-ah-pill>WATCH ONLINE</span></span>
+          <span class="ah-watch__title" data-ah-watch-title>Worship Online</span>
+          <span class="ah-watch__text" data-ah-watch-text>Worship with us online.</span>
+          <span class="ah-watch__btn">${icon("play")}Watch Live</span>
+        </span>
+      </a>
+      <nav class="ah-tiles" aria-label="Quick actions">
+        ${TILES.map((t) => `<a class="ah-tile" href="${t.href}"${t.match ? " data-ah-bible" : ""}>${icon(t.icon)}<span>${t.label}</span></a>`).join("")}
+      </nav>
+      <section data-ah-sermon hidden></section>
+      <section data-ah-week hidden></section>
+      <section data-ah-happening hidden></section>
+      <section data-ah-verse hidden></section>
+    </div>
+  </div>`;
+
+  main.querySelector("[data-ah-search]").addEventListener("click", () => document.querySelector(".app-side__search, .primary-nav .nav-search")?.click());
+  // Moon / sun: switches the app's dark theme
+  const themeBtn = main.querySelector("[data-ah-theme]");
+  const drawTheme = () => {
+    themeBtn.innerHTML = icon(theme.dark() ? "sun" : "moon");
+    themeBtn.setAttribute("aria-label", theme.dark() ? "Switch to light theme" : "Switch to dark theme");
+    drawIcons();
+  };
+  themeBtn.addEventListener("click", () => { theme.set(!theme.dark()); drawTheme(); });
+  drawTheme();
+  const offline = main.querySelector("[data-ah-offline]");
+  const showOffline = () => { offline.hidden = navigator.onLine; };
+  showOffline();
+  addEventListener("online", showOffline);
+  addEventListener("offline", showOffline);
+
+  fillSections(main, photos);
+}
+
+/* ---------- List screens (More, Connect): grouped rows like the mobile app ---------- */
+const row = (r) => `<a class="ah-row" href="${esc(r.href)}"${/^(https?:|tel:|mailto:)/.test(r.href) ? ' target="_blank" rel="noopener"' : ""}>
+  <span class="ah-row__icon">${icon(r.icon)}</span>
+  <span class="ah-row__text"><b>${esc(r.title)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ""}</span>${icon("chevron-right")}</a>`;
+const group = (title, rows, eyebrow) => `<section class="ah-group">${eyebrow ? `<span class="ah-eyebrow">${esc(eyebrow)}</span>` : ""}<h2>${title}</h2><div class="ah-rows">${rows.map((r) => (typeof r === "string" ? r : row(r))).join("")}</div></section>`;
+// More → Settings: the dark theme switch
+const themeRow = () => `<button type="button" class="ah-row ah-row--switch" role="switch" aria-checked="${theme.dark()}" data-ah-dark>
+  <span class="ah-row__icon">${icon(theme.dark() ? "moon" : "sun")}</span>
+  <span class="ah-row__text"><b>Dark theme</b><span>${theme.dark() ? "On" : "Off"}</span></span><span class="ah-switch" aria-hidden="true"></span></button>`;
+const screen = (title, body) => `<div class="ah ah--list"><header class="ah-bar"><h1>${title}</h1></header><div class="ah-body">${body}</div></div>`;
+
+function renderMore(main) {
+  main.innerHTML = screen("More", [
+    group("Take a step", [
+      { icon: "hand-heart", title: "Give", sub: "Tithes, offerings and seeds", href: "give.html" },
+      { icon: "hand-helping", title: "Prayer request", sub: "We’d be honoured to pray with you", href: "contact.html#prayer" },
+      { icon: "heart", title: "Marriage counselling", sub: "Support for couples", href: "marriage-counselling.html" },
+      { icon: "map-pin", title: "Plan your visit", sub: "Service times, directions, what to expect", href: "plan-a-visit.html" }
+    ]),
+    group("Our church", [
+      { icon: "church", title: "Church information", sub: "Our story, Pastor’s message and beliefs", href: "about.html" },
+      { icon: "users-round", title: "Leadership", sub: "Our pastors and ministers", href: "leadership.html" },
+      { icon: "message-square-quote", title: "Testimonies", sub: "What God is doing among us", href: "testimonies.html" },
+      { icon: "images", title: "Gallery", sub: "Photos from church life", href: "gallery.html" },
+      { icon: "mail", title: "Contact", sub: "Phone, email and address", href: "#connect" }
+    ]),
+    group("Settings", [
+      themeRow(),
+      { icon: "bell", title: "Phone alerts", sub: "Live services and news on this phone", href: "alerts.html" },
+      { icon: "shield-check", title: "Privacy Policy", href: "privacy.html" },
+      { icon: "file-text", title: "Terms of Use", href: "terms.html" },
+      { icon: "cookie", title: "Cookie Policy", href: "cookies.html" }
+    ]),
+    `<p class="ah-foot">${esc(SITE.name)} · RCCG</p>`
+  ].join(""));
+  const sw = main.querySelector("[data-ah-dark]");
+  sw.addEventListener("click", () => {
+    theme.set(!theme.dark());
+    const on = theme.dark();
+    sw.setAttribute("aria-checked", String(on));
+    sw.querySelector(".ah-row__icon").innerHTML = icon(on ? "moon" : "sun");
+    sw.querySelector(".ah-row__text span").textContent = on ? "On" : "Off";
+    drawIcons();
+  });
+}
+
+// Connect: ministries, departments and outreach are read from their own pages (written by the dashboard)
+async function sectionRows(page) {
+  try {
+    const html = await fetch(page).then((r) => (r.ok ? r.text() : ""));
+    return [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("article.zz__row[id]")].map((a) => ({
+      href: `${page}#${a.id}`, title: a.querySelector("h2")?.textContent.trim() || "", tag: a.querySelector(".zz__tag")?.textContent.trim() || "",
+      text: a.querySelector("p")?.textContent.trim() || "", img: a.querySelector("img")?.getAttribute("src") || "", alt: a.querySelector("img")?.getAttribute("alt") || ""
+    })).filter((x) => x.title);
+  } catch (e) { return []; }
+}
+
+function renderConnect(main) {
+  main.innerHTML = screen("Connect", `
+    <div class="ah-welcomecard">
+      <span class="ah-eyebrow">New here?</span>
+      <h2>We’d love to meet you</h2>
+      <p>Find out what to expect on your first visit, or fill in a welcome card so we can say hello.</p>
+      <div><a class="btn btn--primary" href="plan-a-visit.html">Plan a visit</a><a class="btn btn--outline-light" href="first-timer.html">Welcome card</a></div>
+    </div>
+    ${group("Become part of the family", [
+      { icon: "users", title: "Become a member", sub: "From your first visit to finding your place", href: "become-a-member.html" },
+      { icon: "sparkles", title: "Our vision & values", sub: "What guides everything we do", href: "our-vision-values.html" }
+    ], "Belong")}
+    <section class="ah-group" data-ah-ministries hidden></section>
+    <section class="ah-group" data-ah-departments hidden></section>
+    <section class="ah-group" data-ah-outreach hidden></section>
+    ${group("Contact", [
+      { icon: "phone", title: "Call the church", sub: SITE.phone, href: SITE.phoneHref },
+      { icon: "mail", title: "Email us", sub: SITE.email, href: "mailto:" + SITE.email },
+      { icon: "map-pin", title: "Visit us", sub: SITE.address, href: SITE.mapsUrl },
+      { icon: "message-circle", title: "Contact form", sub: "Send us a message", href: "contact.html" }
+    ], "Get in touch")}`);
+
+  Promise.all(["ministries.html", "departments.html", "outreach.html"].map(sectionRows)).then(([mins, deps, outs]) => {
+    const put = (sel, html) => { const el = main.querySelector(sel); if (el && html) { el.innerHTML = html; el.hidden = false; } };
+    if (mins.length) put("[data-ah-ministries]", `<span class="ah-eyebrow">Find your place</span><div class="ah-sec ah-sec--in"><h2>Ministries</h2><a href="ministries.html">All${icon("chevron-right")}</a></div>
+      <div class="ah-rail">${mins.map((m) => `<a class="ah-card ah-feature ah-feature--sm" href="${esc(m.href)}">
+        <span class="ah-feature__img">${m.img ? `<img src="${esc(m.img)}" alt="${esc(m.alt)}" loading="lazy">` : ""}</span>
+        <span class="ah-feature__body"><span class="ah-eyebrow">${esc(m.tag)}</span><span class="ah-card__title">${esc(m.title)}</span><span class="ah-clamp">${esc(m.text)}</span></span></a>`).join("")}</div>`);
+    if (deps.length) put("[data-ah-departments]", `<span class="ah-eyebrow">Serve</span><h2>Departments</h2><div class="ah-rows">${deps.map((d) => row({ icon: "church", title: d.title, sub: d.tag !== d.title ? d.tag : "", href: d.href })).join("")}</div>`);
+    if (outs.length) put("[data-ah-outreach]", `<span class="ah-eyebrow">Mercy for many</span><div class="ah-sec ah-sec--in"><h2>Outreach &amp; community</h2><a href="outreach.html">All${icon("chevron-right")}</a></div><div class="ah-rows">${outs.map((o) => row({ icon: "hand-heart", title: o.title, sub: o.tag, href: o.href })).join("")}</div>`);
+    drawIcons();
+  });
+}
+
+const sectionHead = (title, action, href) => `<div class="ah-sec"><h2>${title}</h2>${action ? `<a href="${href}">${action}${icon("chevron-right")}</a>` : ""}</div>`;
+
+async function fillSections(main, photos) {
+  const [home, live, sermons, partial] = await Promise.all([
+    getJson("assets/data/app-home.json"),
+    getJson("assets/data/youtube-live.json"),
+    getJson("assets/data/youtube-sermons.json"),
+    fetch("assets/partials/upcoming-events.html").then((r) => (r.ok ? r.text() : "")).catch(() => "")
+  ]);
+  if (!main.querySelector("[data-ah-watch]")) return; // another screen was opened meanwhile
+  const today = todayYmd();
+  const gatherings = (home?.gatherings || []).filter((g) => g.date >= today);
+
+  // Watch card: "LIVE" only while the channel is live (same check as the website's live bar)
+  const isLive = live?.status === "live";
+  const next = gatherings.find((g) => (home?.streamed || []).includes(g.id)) || gatherings[0];
+  const set = (sel, text) => { const el = main.querySelector(sel); if (el) el.textContent = text; };
+  if (isLive) {
+    main.querySelector("[data-ah-watch]").classList.add("is-live");
+    set("[data-ah-pill]", "LIVE");
+    set("[data-ah-watch-title]", "We’re Live Now");
+    set("[data-ah-watch-text]", "Join us now for worship.");
+  } else if (next) {
+    set("[data-ah-watch-title]", next.title);
+    set("[data-ah-watch-text]", `Streamed live ${next.date === today ? "today" : fmt(next.date, { weekday: "long" })}${next.time ? ` at ${next.time}` : ""}.`);
+  }
+  const bible = gatherings.find((g) => /bible study/i.test(g.title));
+  if (bible) main.querySelector("[data-ah-bible]").href = bible.href;
+
+  // Latest Sermon: plays on the Sermons page (its big player shows this same message)
+  const sermon = (sermons || []).find((v) => !v.live);
+  if (sermon) fill(main, "[data-ah-sermon]", sectionHead("Latest Sermon", "See All Sermons", "sermons.html") + `
+    <a class="ah-card ah-sermon" href="sermons.html">
+      <span class="ah-sermon__thumb"><img src="https://i.ytimg.com/vi/${esc(sermon.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="ah-play">${icon("play")}</span></span>
+      <span class="ah-sermon__body"><span class="ah-card__title">${esc(sermon.title)}</span>
+        ${sermon.date ? `<span class="ah-meta">${icon("clock")}${fmt(sermon.date, { month: "short", day: "numeric", year: "numeric" })}</span>` : ""}</span>
+    </a>`);
+
+  // This week: gatherings in the next 7 days (or the next three if the week is quiet)
+  const inWeek = gatherings.filter((g) => g.date <= addDays(today, 6));
+  const week = (inWeek.length ? inWeek : gatherings).slice(0, 3);
+  if (week.length) fill(main, "[data-ah-week]", sectionHead("This Week at MSC", "See All Events", "events.html") + `<div class="ah-list">${week.map((g) => `
+    <a class="ah-card ah-event" href="${esc(g.href)}">
+      <span class="ah-date"><span>${fmt(g.date, { weekday: "short" }).toUpperCase()}</span><b>${fmt(g.date, { month: "short", day: "numeric" }).toUpperCase()}</b></span>
+      <span class="ah-event__body"><span class="ah-card__title">${esc(g.title)}</span>
+        <span class="ah-meta">${icon("map-pin")}<span>${esc([g.time, g.where].filter(Boolean).join("  •  "))}</span></span></span>
+      <span class="ah-chev">${icon("chevron-right")}</span>
+    </a>`).join("")}</div>`);
+
+  // What's Happening: the website slider's cards
+  const slides = [...new DOMParser().parseFromString(partial, "text/html").querySelectorAll(".event-slider__slide")].map((s) => {
+    const meta = [...s.querySelectorAll(".special-program__meta span")].map((x) => x.textContent.trim());
+    const day = (meta[0] || "").match(/^(\w{3})\w*,\s*(\w{3})\w*\s+(\d+)/);
+    const when = (s.querySelector(".eyebrow")?.textContent || "").split("·")[0].trim();
+    const time = meta.find((m) => /\d(:\d\d)?\s*[AP]M/i.test(m) && !/,\s*\d{4}/.test(m)) || "";
+    const img = s.querySelector("img");
+    return {
+      title: s.querySelector("h3")?.textContent.trim() || "",
+      eyebrow: day ? `${day[1]}, ${day[2]} ${day[3]}`.toUpperCase() : "",
+      text: [when, time].filter(Boolean).join(" · "),
+      img: img?.getAttribute("src") || "", alt: img?.getAttribute("alt") || "",
+      href: s.querySelector("a[href]")?.getAttribute("href") || "events.html"
+    };
+  }).filter((s) => s.title);
+  if (slides.length) fill(main, "[data-ah-happening]", sectionHead("What’s Happening") + `<div class="ah-rail">${slides.map((s) => `
+    <a class="ah-card ah-feature" href="${esc(s.href)}">
+      <span class="ah-feature__img">${s.img ? `<img src="${esc(s.img)}" alt="${esc(s.alt)}" loading="lazy">` : ""}</span>
+      <span class="ah-feature__body">${s.eyebrow ? `<span class="ah-eyebrow">${esc(s.eyebrow)}</span>` : ""}<span class="ah-card__title">${esc(s.title)}</span>${s.text ? `<span class="ah-meta">${esc(s.text)}</span>` : ""}</span>
+    </a>`).join("")}</div>`);
+
+  // Scripture: the verse set on the next event that has one (hidden when none is coming up)
+  const verse = (home?.verses || []).find((v) => !v.until || v.until >= today);
+  if (verse) fill(main, "[data-ah-verse]", `
+    <a class="ah-verse" href="${esc(verse.href)}">
+      ${photos[2] || photos[0] ? `<img src="${esc(photos[2] || photos[0])}" alt="" loading="lazy">` : ""}
+      <span class="ah-verse__inner"><span class="ah-verse__label">${icon("book-open-text")}Word for ${esc(verse.label)}</span>
+        <span class="ah-verse__text">“${esc(verse.text)}”</span>${verse.cite ? `<span class="ah-verse__cite">${esc(verse.cite)}</span>` : ""}</span>
+    </a>`);
+  drawIcons();
+}
+
+function fill(main, sel, html) {
+  const el = main.querySelector(sel);
+  if (!el) return;
+  el.innerHTML = html;
+  el.hidden = false;
+}

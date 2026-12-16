@@ -1,0 +1,273 @@
+{
+ "gatherings": [
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2026-12-15",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2026-12-16",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2026-12-20",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2026-12-20",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2026-12-22",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2026-12-23",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2026-12-27",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2026-12-27",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2026-12-29",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2026-12-30",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-morning-glory",
+   "title": "Morning Glory",
+   "date": "2027-01-01",
+   "time": "6:00 AM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-01-03",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-01-03",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-thanksgiving-sunday",
+   "title": "Thanksgiving Sunday",
+   "date": "2027-01-03",
+   "time": "10:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-holy-communion",
+   "title": "Holy Communion Service",
+   "date": "2027-01-05",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2027-01-06",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-seed-and-future",
+   "title": "The Seed & the Future",
+   "date": "2027-01-09",
+   "time": "12:00 PM",
+   "where": "Online",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-01-10",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-01-10",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-expectant-parents-prayer",
+   "title": "Expectant Parents & Pregnant Women Prayer Session",
+   "date": "2027-01-10",
+   "time": "1:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-evangelism",
+   "title": "Evangelism",
+   "date": "2027-01-10",
+   "time": "",
+   "where": "",
+   "href": "departments.html#evangelism"
+  },
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2027-01-12",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2027-01-13",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-01-17",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-01-17",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2027-01-19",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2027-01-20",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-01-24",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-01-24",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-bible-study",
+   "title": "Bible Study",
+   "date": "2027-01-26",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "live.html"
+  },
+  {
+   "id": "event-strength-in-prayer",
+   "title": "Midweek Prayer",
+   "date": "2027-01-27",
+   "time": "9:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  }
+ ],
+ "streamed": [
+  "event-sunday-service",
+  "event-bible-study",
+  "event-holy-communion"
+ ],
+ "verses": [
+  {
+   "label": "Grace to Finish Well",
+   "text": "My grace is sufficient for you, for my power is made perfect in weakness.",
+   "cite": "II Cor. 12:9",
+   "href": "live.html",
+   "until": "2026-10-30"
+  },
+  {
+   "label": "Capacity",
+   "text": "Not that we are sufficient of ourselves to think any thing as of ourselves; but our sufficiency is of God.",
+   "cite": "2 Corinthians 3:5",
+   "href": "ministries.html#revive",
+   "until": "2026-11-28"
+  }
+ ]
+}

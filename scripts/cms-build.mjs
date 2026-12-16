@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import * as R from "../studio/shared/render.js";
 import { todayInChurchTz, TIME_ZONE, withReplacements } from "../studio/shared/schedule.js";
 import { youtubeId } from "../studio/shared/youtube.js";
+import { appHomeData } from "../studio/shared/app-home.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -428,6 +429,8 @@ async function main() {
   if (regular.length) await region("events.html", "events-regular", regular.map((e) => R.eventRow(c, e, today)).join("\n"));
   if (regular.length) await region("plan-a-visit.html", "visit-gatherings", R.gatheringsSentence(regular));
   if (seasonal.length) await region("events.html", "events-seasonal", seasonal.map((e, i) => R.seasonalCard(c, e, i)).join("\n"));
+  // Installed web app only: "This week" and the scripture card on its Home screen (studio/shared/app-home.js)
+  if (allEvents.length) await writeWhole("assets/data/app-home.json", JSON.stringify(appHomeData(events, byId.homepage, c.link, today), null, 1) + "\n");
 
   // ---- Homepage ----
   const home = byId.homepage;

@@ -101,13 +101,15 @@ const NAV = [
    APP_NAV says where they appear: "app" = only in the installed app (the website keeps its usual
    top menu), "everywhere" = also on the website, "off" = never. */
 const APP_NAV = "app";
-// Bottom bar on phones and tablets ("menu: true" opens the full menu). Icons: lucide.dev/icons
+// Bottom bar on phones and tablets, as in the Mercy Seat mobile app. It shows only on its own screens, with
+// that screen's item lit; every other page (an inner page) has no bar, just the back arrow in its title bar.
+// "index.html#…" = a screen of the app's Home page (assets/js/app-home.js). Icons: lucide.dev/icons
 const APP_BAR = [
   { label: "Home", href: "index.html", icon: "house" },
-  { label: "Watch", href: "live.html", icon: "radio", pages: ["sermons.html"] },
+  { label: "Watch", href: "live.html", icon: "circle-play" },
   { label: "Events", href: "events.html", icon: "calendar-days" },
-  { label: "Give", href: "give.html", icon: "heart-handshake" },
-  { label: "Menu", menu: true, icon: "menu" }
+  { label: "Connect", href: "index.html#connect", icon: "users" },
+  { label: "More", href: "index.html#more", icon: "ellipsis" }
 ];
 // Side menu icons for the NAV items above (same labels); its other links follow NAV
 const APP_SIDE_ICONS = { Home: "house", About: "info", Connect: "users", Sermons: "circle-play", Contact: "mail" };
@@ -219,16 +221,46 @@ function renderHeader() {
 
 /* App menus (see APP_NAV / APP_BAR above): built from the same NAV list as the header, so a menu
    change is made once. Phones and tablets (under 1024px) get the bottom bar; computers the side menu. */
+let appHomeReady = Promise.resolve(); // set while the app's Home screen loads (index.html in the app only)
+/* Dark theme of the installed app (never the website): light unless the visitor turns it on with the
+   moon button on Home or the switch in More; remembered on this device. Colours: "App dark theme" in style.css. */
+const APP_THEME_KEY = "msc-app-theme";
+const appTheme = {
+  dark: () => document.documentElement.classList.contains("app-dark"),
+  set(dark) {
+    document.documentElement.classList.toggle("app-dark", dark);
+    try { localStorage.setItem(APP_THEME_KEY, dark ? "dark" : "light"); } catch (e) { /* private mode: this visit only */ }
+  }
+};
 function renderAppNav() {
   const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (APP_NAV === "off" || (APP_NAV === "app" && !inApp)) return;
   document.documentElement.classList.add("has-app-nav");
+  try { if (localStorage.getItem(APP_THEME_KEY) === "dark") document.documentElement.classList.add("app-dark"); } catch (e) { /* stays light */ }
+  // The app's own Home screen (assets/js/app-home.js) takes the place of the homepage's website content
+  if (currentPage === "index.html" && document.querySelector(".hero")) {
+    document.documentElement.classList.add("app-home");
+    // Its Connect and More screens (index.html#connect, #more) light their own bar item
+    const onScreen = (hash) => document.querySelectorAll('.app-bar a.app-bar__item, .app-side a[href="index.html"]').forEach((a) => {
+      if (a.getAttribute("href") === "index.html" + hash) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    appHomeReady = import("./app-home.js").then((m) => m.renderAppHome({ SITE, onScreen, theme: appTheme }))
+      .catch((e) => { console.warn("App home unavailable:", e); document.documentElement.classList.remove("app-home"); });
+  }
   const here = (item) => isCurrent(item.href) || (item.pages || []).includes(currentPage) || (item.children || []).some((c) => isCurrent(c.href));
   const cur = (on) => (on ? ' aria-current="page"' : "");
+  if (!document.documentElement.classList.contains("app-home")) renderAppTitle();
 
+  // The bottom bar only on its own screens (Home with Connect and More, Watch, Events), with that screen's
+  // item lit (index.html#connect / #more are lit by onScreen above); inner pages have just the back arrow
+  const onBarScreen = isAppBarScreen();
+  // On the Home page the screen in the address (#connect, #more, else Home) is lit from the start, so only one item ever lights
+  const homeScreen = APP_BAR.some((b) => b.href === "index.html" + location.hash) ? "index.html" + location.hash : "index.html";
+  const barLit = (href) => (currentPage === "index.html" ? href === homeScreen : !href.includes("#") && isCurrent(href));
+  if (onBarScreen) document.documentElement.classList.add("has-app-bar");
   const bar = APP_BAR.map((b) => b.menu
     ? `<button type="button" class="app-bar__item" data-app-menu aria-controls="mobile-menu"><i data-lucide="${b.icon}"></i><span>${b.label}</span></button>`
-    : `<a class="app-bar__item" href="${b.href}"${cur(here(b))}><i data-lucide="${b.icon}"></i><span>${b.label}</span></a>`).join("");
+    : `<a class="app-bar__item" href="${b.href}"${cur(barLit(b.href))}><i data-lucide="${b.icon}"></i><span>${b.label}</span></a>`).join("");
 
   const side = NAV.map((item, i) => {
     const icon = `<i data-lucide="${APP_SIDE_ICONS[item.label] || "circle"}"></i>`;
@@ -241,7 +273,7 @@ function renderAppNav() {
   }).join("");
 
   document.body.insertAdjacentHTML("beforeend", `
-  <nav class="app-bar" aria-label="App">${bar}</nav>
+  ${onBarScreen ? `<nav class="app-bar" aria-label="App">${bar}</nav>` : ""}
   <aside class="app-side" aria-label="Menu">
     <a class="app-side__brand" href="index.html" aria-label="${SITE.name} home"><img src="${SITE.logo}" alt="${SITE.name}" width="141" height="27"></a>
     <button class="app-side__search nav-search" type="button" aria-controls="site-search" aria-expanded="false"><i data-lucide="search"></i>Search</button>
@@ -264,6 +296,7 @@ function renderAppNav() {
   // Menu in the bottom bar opens the phone menu, and tapping it again closes it
   const appMenu = document.querySelector("[data-app-menu]");
   const menuPanel = () => document.getElementById("mobile-menu");
+  if (!appMenu) return; // no Menu item in APP_BAR
   appMenu.setAttribute("aria-expanded", "false");
   appMenu.addEventListener("click", () => {
     const open = menuPanel()?.classList.contains("is-open");
@@ -276,6 +309,25 @@ function renderAppNav() {
     appMenu.setAttribute("aria-expanded", String(open));
     appMenu.closest(".app-bar")?.classList.toggle("is-menu-open", open);
   }).observe(menuPanel(), { attributes: true, attributeFilter: ["class"] });
+}
+
+/* App title bar (installed app, every page but Home): a plain bar with the page's name, like the mobile
+   app, in place of the website's floating menu and photo banner (both hidden by style.css under
+   html.has-app-nav). The name is the browser-tab title before " – " (e.g. "Give – Mercy Seat Chapel");
+   <body data-app-title="…"> sets another. Pages in the bottom bar have no back arrow. */
+// A screen of the bottom bar (no back arrow; the bar shows), as opposed to an inner page
+const isAppBarScreen = () => APP_BAR.some((b) => b.href && !b.href.includes("#") && isCurrent(b.href));
+function renderAppTitle() {
+  const header = document.getElementById("site-header");
+  if (!header) return;
+  const title = document.body.dataset.appTitle || document.title.split(" – ")[0].trim();
+  header.insertAdjacentHTML("afterbegin", `<div class="app-title">${isAppBarScreen() ? "" : `<button class="app-title__back" type="button" aria-label="Back"><i data-lucide="chevron-left"></i></button>`}<h1 class="app-title__name"></h1></div>`);
+  header.querySelector(".app-title__name").textContent = title;
+  // Back: the previous page of this site if there is one, otherwise the app's Home
+  header.querySelector(".app-title__back")?.addEventListener("click", () => {
+    const fromHere = document.referrer && new URL(document.referrer).origin === location.origin;
+    if (fromHere && history.length > 1) history.back(); else location.href = "index.html";
+  });
 }
 
 // Search button in the header's centre menu (wide screens); smaller screens use the Search item in the mobile menu
@@ -1829,7 +1881,7 @@ renderFooter();
 fillStateSelects();
 initCityLists();
 // Shared snippets load first so the setup below also covers their content
-loadIncludes().then(() => {
+Promise.all([loadIncludes(), appHomeReady]).then(() => {
   fillSiteData();
   initHeader();
   initInstallApp();

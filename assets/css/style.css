@@ -1870,27 +1870,28 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 95;
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     height: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--c-primary); box-shadow: 0 -6px 24px rgba(16, 28, 51, .18);
+    background: var(--c-white); border-top: 1px solid var(--c-border);
   }
+  /* White bar as in the mobile app: grey items, the current one coral (icon and label) */
   .app-bar__item {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    border: 0; background: none; color: rgba(255, 255, 255, .72); text-decoration: none; cursor: pointer;
-    font: 600 12px/1 var(--f-body); transition: color .2s var(--ease);
+    border: 0; background: none; color: var(--c-muted); text-decoration: none; cursor: pointer;
+    font: 600 11px/1 var(--f-heading); /* no colour fade: only one item is ever lit */
   }
   .app-bar__item svg { width: 22px; height: 22px; }
-  .app-bar__item:hover { color: var(--c-white); }
-  /* Current page: coral icon and white label, plus a small bar above (not colour alone) */
-  .app-bar__item[aria-current="page"] { color: var(--c-white); }
+  .app-bar__item:hover { color: var(--c-dark); }
+  .app-bar__item[aria-current="page"] { color: var(--c-accent); } /* darker coral: readable small text */
   .app-bar__item[aria-current="page"] svg { color: var(--c-secondary); }
-  .app-bar__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c-secondary); }
-  .app-bar__item:focus-visible { outline: 2px solid var(--c-white); outline-offset: -4px; border-radius: 10px; }
+  .app-bar__item[aria-current="page"] span { font-weight: 700; } /* not colour alone */
+  .app-bar__item:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -4px; border-radius: 10px; }
   /* Room for the bar under the page; the menu button moves into the bar */
-  .has-app-nav body { padding-bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); }
+  .has-app-nav body { padding-bottom: env(safe-area-inset-bottom, 0px); } /* inner pages: no bar (back arrow only) */
+  .has-app-bar body { padding-bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); }
   .has-app-nav .nav-toggle { display: none; }
-  .has-app-nav .to-top { bottom: calc(var(--app-bar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
+  .has-app-bar .to-top { bottom: calc(var(--app-bar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
   /* The phone menu rises from the bottom bar (and slides back down) instead of the website's curtain;
      the bar stays on top so Menu can be tapped again to close it */
-  .has-app-nav .mobile-menu { bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); clip-path: inset(100% 0 0 0); }
+  .has-app-bar .mobile-menu { bottom: calc(var(--app-bar-h) + env(safe-area-inset-bottom, 0px)); clip-path: inset(100% 0 0 0); }
   .has-app-nav .mobile-menu.is-open { clip-path: inset(0); }
   .has-app-nav .mobile-menu.is-open :is(.mobile-menu__top, .m-group, .mobile-menu__cta, .mobile-menu__meta) { animation-name: menuRise; }
   .has-app-nav body.menu-open .app-bar { z-index: 210; }
@@ -1956,13 +1957,149 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
   content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 300; height: var(--safe-top);
   background: rgba(0, 0, 0, .45); pointer-events: none;
 }
-.in-app .site-header { margin-top: var(--safe-top); }
+.in-app.app-home .site-header { margin-top: var(--safe-top); } /* other pages: the title bar covers the strip (App title bar) */
 .in-app .mobile-menu__top { padding-top: calc(22px + var(--safe-top)); }
 .in-app .search-panel { padding-top: calc(110px + var(--safe-top)); }
 .in-app .app-side { padding-top: calc(28px + var(--safe-top)); }
 .is-live .app-side a[href="live.html"]::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--c-secondary); animation: livePulse 1.4s ease-in-out infinite; }
 .app-side__cta { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
 .app-side__cta .btn { min-height: 44px; padding: 12px 16px; font-size: 14px; }
+
+/* ---------- App title bar (installed app, every page but Home: renderAppTitle in main.js) ----------
+   The website's floating menu, photo banner and footer give way to a plain white bar with the page's
+   name (and a back arrow), like the mobile app. The header itself stays: it also holds the "live now" strip. */
+.has-app-nav .nav-shell, .has-app-nav .page-hero, .has-app-nav .site-footer { display: none; }
+.has-app-nav .site-header { top: 0; padding: 0; margin-top: 0; }
+.app-title {
+  display: flex; align-items: center; gap: 4px; min-height: calc(56px + var(--safe-top, 0px)); padding: var(--safe-top, 0px) 16px 0 20px;
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--c-border);
+}
+.app-title__back { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -12px; border: 0; border-radius: 50%; background: none; color: var(--c-primary); cursor: pointer; }
+.app-title__back svg { width: 26px; height: 26px; }
+.app-title__back:active { background: var(--c-soft); }
+.app-title__back:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.app-title__name { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 20px/1.3 var(--f-heading); letter-spacing: 0; color: var(--c-primary); }
+.has-app-nav:not(.app-home) main { padding-top: calc(57px + var(--safe-top, 0px)); }
+.has-app-nav .page-hero + section { padding-top: 32px; } /* the first section no longer follows a banner */
+
+/* ---------- App Home screen (installed app only: html.app-home, assets/js/app-home.js) ----------
+   Laid out like the Mercy Seat mobile app. The website's homepage header and footer are hidden here. */
+.app-home .to-top { display: none; }
+.app-home body { background: var(--c-white); }
+.app-home #main:not(:has(.ah)) { visibility: hidden; } /* website content never flashes while the app screen loads */
+.ah { max-width: 760px; margin: 0 auto; padding-bottom: 32px; color: var(--c-text); }
+.ah a { text-decoration: none; color: inherit; }
+.ah svg { flex-shrink: 0; }
+.ah-head { position: relative; overflow: hidden; overflow: clip; /* clip: the waves can never be scrolled into view */ padding: calc(14px + var(--safe-top, 0px)) 20px 18px; }
+.ah-head::before, .ah-head::after { content: ""; position: absolute; right: -120px; top: 60px; width: 360px; height: 160px; border-radius: 180px; background: rgba(255, 72, 94, .10); transform: rotate(-14deg); pointer-events: none; }
+.ah-head::after { right: -160px; top: 120px; opacity: .6; transform: rotate(-8deg); }
+.ah-top { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.ah-logo { width: 150px; height: auto; }
+.ah-icons { display: flex; }
+.ah-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--c-dark); cursor: pointer; }
+.ah-icon svg { width: 26px; height: 26px; }
+.ah-icon:active { opacity: .6; }
+.ah-welcome { position: relative; margin: 18px 0 0; font: 800 34px/40px var(--f-heading); letter-spacing: -.8px; color: var(--c-dark); }
+.ah-sub { position: relative; margin: 2px 0 0; font-size: 17px; color: var(--c-text); }
+.ah-line { position: relative; display: block; width: 52px; height: 4px; margin-top: 12px; border-radius: 2px; background: var(--c-secondary); }
+.ah-body { padding: 0 16px; }
+.ah-offline { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #FFF4E5; color: var(--c-dark); font-size: 15px; line-height: 1.4; }
+.ah-offline[hidden] { display: none; }
+/* Watch card */
+.ah-watch { position: relative; display: block; min-height: 210px; border-radius: 16px; overflow: hidden; background: var(--c-dark); }
+.ah-watch__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ah-watch::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(16, 28, 51, .95), rgba(16, 28, 51, .7) 45%, rgba(16, 28, 51, .05)); }
+.ah-watch__inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 68%; padding: 20px; color: var(--c-white); }
+.ah-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; background: rgba(255, 255, 255, .18); font: 700 12px/1.3 var(--f-heading); letter-spacing: .8px; }
+.ah-pill svg { width: 14px; height: 14px; }
+.ah-watch.is-live .ah-pill { background: var(--c-secondary); }
+.ah-watch__title { margin-top: 4px; font: 800 25px/30px var(--f-heading); }
+.ah-watch__text { font-size: 15px; line-height: 20px; color: rgba(255, 255, 255, .92); }
+.ah-watch__btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 18px; border-radius: 8px; background: var(--c-secondary); font: 700 16px/1.25 var(--f-heading); }
+.ah-watch__btn svg { width: 15px; height: 15px; fill: currentColor; }
+/* Quick actions */
+.ah-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+.ah-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 16px 4px; border: 1px solid #EDF0F5; border-radius: 14px; background: #FFF4F5; text-align: center; font: 600 13px/16px var(--f-heading); color: var(--c-dark); }
+.ah-tile svg { width: 30px; height: 30px; color: var(--c-secondary); }
+/* Sections and cards */
+.ah-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }
+.ah-sec h2 { margin: 0; font: 700 22px/28px var(--f-heading); color: var(--c-dark); }
+.ah-sec a { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 15px; color: var(--c-accent); white-space: nowrap; }
+.ah-sec a svg { width: 14px; height: 14px; }
+.ah-card { display: flex; border: 1px solid #EDF0F5; border-radius: 14px; overflow: hidden; background: var(--c-white); box-shadow: 0 4px 12px rgba(16, 28, 51, .08); }
+.ah-card__title { font: 700 16px/21px var(--f-heading); color: var(--c-dark); }
+.ah-meta { display: flex; align-items: center; gap: 5px; font-size: 14px; line-height: 19px; color: var(--c-muted); }
+.ah-meta svg { width: 13px; height: 13px; }
+.ah-meta span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:is(.ah-tile, .ah-card, .ah-watch, .ah-verse):active { opacity: .85; transform: scale(.99); }
+.ah-sermon { min-height: 124px; }
+.ah-sermon__thumb { position: relative; width: 44%; flex-shrink: 0; background: var(--c-dark); }
+.ah-sermon__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ah-play { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 36px; height: 36px; padding-left: 2px; border-radius: 50%; background: var(--c-white); color: var(--c-dark); }
+.ah-play svg { width: 18px; height: 18px; fill: currentColor; }
+.ah-sermon__body { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px; }
+.ah-list { display: grid; gap: 8px; }
+.ah-event { align-items: center; gap: 12px; padding: 12px; }
+.ah-date { display: flex; flex-direction: column; align-items: center; width: 70px; flex-shrink: 0; padding: 8px 0; border-radius: 10px; background: #FFF4F5; }
+.ah-date span { font-weight: 500; font-size: 12px; letter-spacing: .6px; color: var(--c-text); }
+.ah-date b { font: 800 17px/1.3 var(--f-heading); color: var(--c-dark); }
+.ah-event__body { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; padding-left: 12px; border-left: 2px solid var(--c-secondary); }
+.ah-chev { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #FFF4F5; color: var(--c-secondary); }
+.ah-chev svg { width: 14px; height: 14px; }
+/* What's happening: cards that scroll sideways */
+.ah-rail { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+.ah-rail::-webkit-scrollbar { display: none; }
+.ah-feature { flex: 0 0 78%; max-width: 300px; flex-direction: column; scroll-snap-align: start; }
+.ah-feature__img { position: relative; aspect-ratio: 1; background: var(--c-dark); }
+.ah-feature__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ah-feature__body { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; }
+.ah-eyebrow { font: 700 12px/16px var(--f-heading); letter-spacing: 1.2px; text-transform: uppercase; color: var(--c-accent); }
+/* Scripture card */
+.ah-verse { position: relative; display: block; margin-top: 28px; min-height: 150px; border-radius: 16px; overflow: hidden; background: var(--c-dark); color: var(--c-white); }
+.ah-verse > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ah-verse::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(135deg, rgba(16, 28, 51, .95), rgba(27, 48, 104, .75), rgba(16, 28, 51, .35)); }
+.ah-verse__inner { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+.ah-verse__label { display: flex; align-items: center; gap: 6px; font: 700 12px/1.3 var(--f-heading); letter-spacing: 1.6px; text-transform: uppercase; }
+.ah-verse__label svg { width: 16px; height: 16px; }
+.ah-verse__text { font-style: italic; font-size: 19px; line-height: 26px; }
+.ah-verse__cite { font-weight: 700; font-size: 15px; color: #FF7A8A; }
+/* More and Connect screens (index.html#more, #connect): title bar and grouped rows */
+.ah--list { padding-bottom: 40px; }
+.ah-bar { position: sticky; top: 0; z-index: 5; padding: calc(16px + var(--safe-top, 0px)) 20px 14px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ah-bar h1 { margin: 0; font: 700 20px/1.3 var(--f-heading); color: var(--c-primary); }
+.ah--list .ah-body { padding: 0 20px; }
+.ah-group { margin-top: 28px; }
+.ah-group h2 { margin: 0 0 12px; font: 800 26px/1.2 var(--f-heading); letter-spacing: -.4px; color: var(--c-primary); }
+.ah-group .ah-eyebrow { display: block; margin-bottom: 4px; }
+.ah-rows { border: 1px solid var(--c-border); border-radius: 14px; overflow: hidden; background: var(--c-white); }
+.ah-row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; }
+.ah-row + .ah-row { border-top: 1px solid #EDF0F5; }
+.ah-row:active { background: var(--c-bg); }
+.ah-row__icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 10px; background: var(--c-soft); color: var(--c-primary); }
+.ah-row__icon svg { width: 22px; height: 22px; }
+.ah-row__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ah-row__text b { font: 700 16px/1.3 var(--f-heading); color: var(--c-dark); }
+.ah-row__text span { font-size: 14px; line-height: 1.35; color: var(--c-muted); }
+.ah-row > svg:last-child { width: 18px; height: 18px; color: var(--c-muted); }
+.ah-foot { margin: 28px 0 0; text-align: center; font-size: 14px; color: var(--c-muted); }
+.ah-welcomecard { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 20px; border-radius: 12px; background: var(--c-primary); color: rgba(255, 255, 255, .9); }
+.ah-welcomecard .ah-eyebrow { color: var(--c-secondary-light); text-transform: uppercase; }
+.ah-welcomecard h2 { margin: 0; font: 700 19px/1.3 var(--f-heading); color: var(--c-white); }
+.ah-welcomecard p { margin: 0; font-size: 14px; line-height: 1.45; }
+.ah-welcomecard div { display: flex; gap: 8px; margin-top: 8px; }
+.ah-welcomecard .btn { flex: 1; min-height: 44px; padding: 10px 12px; font-size: 14px; }
+.ah-sec--in { margin: 0 0 12px; }
+.ah-sec--in h2 { margin: 0; }
+.ah--list .ah-rail { margin: 0 -20px; padding: 0 20px 6px; scroll-padding: 0 20px; }
+.ah-feature--sm { flex: 0 0 230px; }
+.ah-feature--sm .ah-feature__img { aspect-ratio: 16 / 10; }
+.ah-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--c-muted); }
+@media (min-width: 1024px) {
+  .ah-icon--menu { display: none; } /* computers: the side menu is always there */
+  .ah-head { padding-top: calc(32px + var(--safe-top, 0px)); }
+  .ah-feature { flex-basis: 280px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-bar__item, .app-side__link, .app-side__chev { transition: none; }
   .is-live .app-bar__item[href="live.html"]::after, .is-live .app-side a[href="live.html"]::after { animation: none; }
@@ -2022,3 +2159,61 @@ html:not(.no-js) :is(.reveal:not(.is-in) .footer-socials--light, .footer-socials
   .converge > .reveal { translate: none; scale: none; }
   .cta-band--inline.reveal .btn { opacity: 1; translate: none; }
 }
+
+/* ---------- App dark theme (installed app only: html.app-dark, set by appTheme in main.js) ----------
+   Colours from the Mercy Seat mobile app's dark palette. The website never gets html.app-dark, so
+   nothing here can change it. Blue panels (buttons, call-to-action bands) keep their colours. */
+.app-dark {
+  --c-bg: #0E1424; --c-soft: #1B2440; --c-text: #D5DBE7; --c-muted: #A3ADC2;
+  --c-border: rgba(255, 255, 255, .1); --c-accent: #FF7A8A;
+  --c-surface-dark: #161E33;
+  color-scheme: dark;
+}
+.app-dark body, .app-dark.app-home body { background: var(--c-bg); }
+.app-dark :is(h1, h2, h3, h4, h5, h6) { color: var(--c-white); }
+.app-dark a:hover { color: var(--c-white); }
+/* White boxes become dark navy surfaces */
+.app-dark :where(.section--white, .dropdown, .install-sheet, .search-panel__box, .time-card, .collage__badge, .video-feature,
+  .video-list__item, .live-alert, .live-strip, .card, .icon-card, .give-logo, .event-row, .tabnav, .leader, .belief, .faq details,
+  .form-card, .field input, .field select, .field textarea, .choice span, .job, .job-terms, .event-slider__arrow, .place__tab,
+  .pause-toggle, .app-steps__num):not(.time-card--featured, .give-logo--primary, .form-card--dark, .is-active) {
+  background-color: var(--c-surface-dark);
+}
+/* Blue text on white becomes white */
+.app-dark :is(.time-card__time, .collage__badge strong, .video-list__item strong, .live-alert__text, .live-strip__text strong,
+  .date-block, .belief strong, .timeline .yr, .field label, .field legend, .info-list strong, .alerts-topics legend, .alerts-topic strong,
+  .job-terms dt, .lost__links a, .stat b, .search-panel__results strong, .search-panel__form input, .app-review dd, .place__tab,
+  .tabnav a:hover, .tabnav a[aria-current="true"], .install-sheet h2, .scripture, .faq summary, .app-progress__text,
+  .app-steps .is-done button, .app-steps [aria-current="step"] button) { color: var(--c-white); }
+.app-dark :is(.btn--outline, .footer-socials--light a) { border-color: rgba(255, 255, 255, .5); color: var(--c-white); }
+.app-dark .btn--outline:hover { background: var(--c-white); color: var(--c-primary); }
+.app-dark .field input:focus, .app-dark .field select:focus, .app-dark .field textarea:focus { border-color: var(--c-secondary-light); box-shadow: 0 0 0 3px rgba(255, 158, 172, .2); }
+/* App bars and screens */
+.app-dark .app-bar { background: var(--c-bg); border-top-color: var(--c-border); }
+.app-dark .app-bar__item { color: var(--c-muted); }
+.app-dark .app-bar__item:hover { color: var(--c-white); }
+.app-dark .app-bar__item[aria-current="page"] { color: #FF7A8A; }
+.app-dark :is(.app-title, .ah-bar) { background: rgba(14, 20, 36, .94); }
+.app-dark .app-title { border-bottom-color: var(--c-border); }
+.app-dark :is(.app-title__name, .app-title__back, .ah-bar h1, .ah-group h2) { color: var(--c-white); }
+.app-dark .app-title__back:active { background: var(--c-soft); }
+.ah-logo--dark, .app-dark .ah-logo--light { display: none; }
+.app-dark .ah-logo--dark { display: block; }
+.app-dark .ah-head::before, .app-dark .ah-head::after { background: rgba(255, 72, 94, .22); }
+.app-dark :is(.ah-icon, .ah-welcome, .ah-sec h2, .ah-card__title, .ah-date b, .ah-row__text b, .ah-tile) { color: var(--c-white); }
+.app-dark .ah-sub { color: var(--c-text); }
+.app-dark :is(.ah-card, .ah-rows) { background: var(--c-surface-dark); border-color: var(--c-border); box-shadow: none; }
+.app-dark .ah-tile { background: var(--c-soft); border-color: var(--c-border); }
+.app-dark :is(.ah-date, .ah-chev) { background: rgba(255, 72, 94, .18); }
+.app-dark .ah-row + .ah-row { border-top-color: var(--c-border); }
+.app-dark .ah-row:active { background: var(--c-soft); }
+.app-dark .ah-row__icon { background: var(--c-soft); color: var(--c-white); }
+.app-dark .ah-watch { box-shadow: inset 0 0 0 1px var(--c-border); }
+.app-dark .ah-welcomecard { box-shadow: inset 0 0 0 1px var(--c-border); }
+/* Dark theme switch (More → Settings) */
+.ah-row--switch { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ah-row--switch:focus-visible { outline: 2px solid var(--c-secondary); outline-offset: -3px; }
+.ah-switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; border-radius: 14px; background: var(--c-border); transition: background-color .2s var(--ease); }
+.ah-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--c-white); box-shadow: 0 1px 3px rgba(16, 28, 51, .3); transition: transform .2s var(--ease); }
+.ah-row--switch[aria-checked="true"] .ah-switch { background: var(--c-secondary); }
+.ah-row--switch[aria-checked="true"] .ah-switch::after { transform: translateX(20px); }
