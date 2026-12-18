@@ -247,6 +247,14 @@
    "time": "10:00 AM",
    "where": "Main auditorium & online",
    "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-morning-glory",
+   "title": "Morning Glory",
+   "date": "2027-02-01",
+   "time": "6:00 AM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
   }
  ],
  "streamed": [
