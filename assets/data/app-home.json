@@ -255,6 +255,14 @@
    "time": "6:00 AM",
    "where": "On the prayer line",
    "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-holy-communion",
+   "title": "Holy Communion Service",
+   "date": "2027-02-02",
+   "time": "7:30 PM",
+   "where": "",
+   "href": "plan-a-visit.html"
   }
  ],
  "streamed": [
