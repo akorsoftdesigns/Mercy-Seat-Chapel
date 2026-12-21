@@ -1,22 +1,6 @@
 {
  "gatherings": [
   {
-   "id": "event-sunday-school",
-   "title": "Sunday School",
-   "date": "2026-12-20",
-   "time": "9:00 AM",
-   "where": "",
-   "href": "plan-a-visit.html"
-  },
-  {
-   "id": "event-sunday-service",
-   "title": "Sunday Service",
-   "date": "2026-12-20",
-   "time": "10:00 AM",
-   "where": "Main auditorium & online",
-   "href": "plan-a-visit.html"
-  },
-  {
    "id": "event-bible-study",
    "title": "Bible Study",
    "date": "2026-12-22",
