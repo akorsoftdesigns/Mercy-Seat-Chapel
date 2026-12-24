@@ -1,14 +1,6 @@
 {
  "gatherings": [
   {
-   "id": "event-strength-in-prayer",
-   "title": "Midweek Prayer",
-   "date": "2026-12-23",
-   "time": "9:00 PM",
-   "where": "On the prayer line",
-   "href": "contact.html#prayer"
-  },
-  {
    "id": "event-sunday-school",
    "title": "Sunday School",
    "date": "2026-12-27",
@@ -247,6 +239,30 @@
    "time": "9:00 PM",
    "where": "On the prayer line",
    "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-02-07",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-02-07",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-thanksgiving-sunday",
+   "title": "Thanksgiving Sunday",
+   "date": "2027-02-07",
+   "time": "10:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
   }
  ],
  "streamed": [
