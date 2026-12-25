@@ -5,4 +5,25 @@
      slider" appear a few days before their next date. Changes made by hand are replaced
      the next time the website is updated from the dashboard.
      ========================================================================== -->
-<div class="notice reveal"><i data-lucide="calendar-check"></i><p>No special events are scheduled right now. See our <a href="events.html#regular">regular gatherings</a> and follow us on social media for announcements.</p></div>
+<div class="event-slider reveal" data-slider aria-roledescription="carousel" aria-label="Upcoming events">
+  <div class="event-slider__track">
+    <article class="special-program event-slider__slide" aria-roledescription="slide">
+      <div class="special-program__media"><img src="assets/cms/de77ba89bad995cfbb9b5c2a1af17b6b9fd06ed6.webp" alt="Flyer: Morning Glory. Join us to seek the mind and purpose of God for the month. Every 1st day of the month at 6:00 AM, prayer line 1 857 216 6700, code 860476" loading="lazy"></div>
+      <div class="special-program__body on-dark">
+        <span class="eyebrow">1st of every month · Prayer</span>
+        <h3>Morning Glory</h3>
+        <p class="special-program__theme"><span>Theme</span>Prayer for the new month</p>
+        <div class="special-program__meta">
+          <span><i data-lucide="calendar"></i>Friday, January 1, 2027</span>
+          <span><i data-lucide="clock"></i>6:00 AM</span>
+          <span><i data-lucide="phone"></i>On the prayer line</span>
+        </div>
+      </div>
+    </article>
+  </div>
+  <div class="event-slider__nav">
+    <button class="event-slider__arrow" type="button" data-prev aria-label="Previous event"><i data-lucide="arrow-left"></i></button>
+    <div class="event-slider__dots" role="group" aria-label="Choose an event"></div>
+    <button class="event-slider__arrow" type="button" data-next aria-label="Next event"><i data-lucide="arrow-right"></i></button>
+  </div>
+</div>
