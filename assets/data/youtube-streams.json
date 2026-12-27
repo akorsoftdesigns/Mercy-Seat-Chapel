@@ -1,5 +1,11 @@
 [
  {
+  "id": "qibZrTsTaCA",
+  "title": "Celebration Service | December 27th,  2026",
+  "published": "2026-12-27T15:00:32Z",
+  "date": "2026-12-27"
+ },
+ {
   "id": "Ol0Xyt12Mm8",
   "title": "Christmas Service | December 20th,  2026",
   "published": "2026-12-20T15:02:41Z",
@@ -82,11 +88,5 @@
   "title": "Thanksgiving Service, November 2026",
   "published": "2026-11-01T15:00:04Z",
   "date": "2026-11-01"
- },
- {
-  "id": "WPIwhbdyghg",
-  "title": "PILLARS OF MERCY | GRACE TO FINISH WELL, 2026",
-  "published": "2026-10-31T01:59:29Z",
-  "date": "2026-10-30"
  }
 ]
