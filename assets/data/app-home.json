@@ -1,14 +1,6 @@
 {
  "gatherings": [
   {
-   "id": "event-bible-study",
-   "title": "Bible Study",
-   "date": "2026-12-29",
-   "time": "7:30 PM",
-   "where": "",
-   "href": "live.html"
-  },
-  {
    "id": "event-strength-in-prayer",
    "title": "Midweek Prayer",
    "date": "2026-12-30",
@@ -262,6 +254,14 @@
    "date": "2027-02-10",
    "time": "9:00 PM",
    "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-seed-and-future",
+   "title": "The Seed & the Future",
+   "date": "2027-02-13",
+   "time": "12:00 PM",
+   "where": "Online",
    "href": "contact.html#prayer"
   }
  ],
