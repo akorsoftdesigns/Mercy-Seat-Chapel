@@ -1,14 +1,6 @@
 {
  "gatherings": [
   {
-   "id": "event-strength-in-prayer",
-   "title": "Midweek Prayer",
-   "date": "2026-12-30",
-   "time": "9:00 PM",
-   "where": "On the prayer line",
-   "href": "contact.html#prayer"
-  },
-  {
    "id": "event-morning-glory",
    "title": "Morning Glory",
    "date": "2027-01-01",
@@ -263,6 +255,38 @@
    "time": "12:00 PM",
    "where": "Online",
    "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-sunday-school",
+   "title": "Sunday School",
+   "date": "2027-02-14",
+   "time": "9:00 AM",
+   "where": "",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-sunday-service",
+   "title": "Sunday Service",
+   "date": "2027-02-14",
+   "time": "10:00 AM",
+   "where": "Main auditorium & online",
+   "href": "plan-a-visit.html"
+  },
+  {
+   "id": "event-expectant-parents-prayer",
+   "title": "Expectant Parents & Pregnant Women Prayer Session",
+   "date": "2027-02-14",
+   "time": "1:00 PM",
+   "where": "On the prayer line",
+   "href": "contact.html#prayer"
+  },
+  {
+   "id": "event-evangelism",
+   "title": "Evangelism",
+   "date": "2027-02-14",
+   "time": "",
+   "where": "",
+   "href": "departments.html#evangelism"
   }
  ],
  "streamed": [
