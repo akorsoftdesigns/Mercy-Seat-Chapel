@@ -1,5 +1,11 @@
 [
  {
+  "id": "2IdMXF9jWEA",
+  "title": "Crossover Service | December 31st,  2026",
+  "published": "2027-01-01T01:59:53Z",
+  "date": "2026-12-31"
+ },
+ {
   "id": "qibZrTsTaCA",
   "title": "Celebration Service | December 27th,  2026",
   "published": "2026-12-27T15:00:32Z",
@@ -82,11 +88,5 @@
   "title": "Holy Communion Service | November 2026",
   "published": "2026-11-04T00:30:16Z",
   "date": "2026-11-03"
- },
- {
-  "id": "Qk-mXA77zY8",
-  "title": "Thanksgiving Service, November 2026",
-  "published": "2026-11-01T15:00:04Z",
-  "date": "2026-11-01"
  }
 ]
